@@ -1,7 +1,8 @@
 /** Hebrew wording for events and saved bundles. */
 
 import { addDays, dayLabel, israelNow, shortDate } from "./dates";
-import type { CalendarEventItem, SavedBundle } from "./models";
+import type { CalendarEventItem, ReminderOffset, SavedBundle } from "./models";
+import { readOffset, upcomingReminders } from "./ruleEngine";
 
 /** "יום רביעי 30.12, 17:30 עד 19:00" */
 export function eventWhen(event: CalendarEventItem): string {
@@ -13,9 +14,21 @@ export function eventWhen(event: CalendarEventItem): string {
   return `${days}, ${event.startTime}${event.endTime ? ` עד ${event.endTime}` : ""}`;
 }
 
-/** "3 ימים לפני", "יום לפני" */
-export function daysBeforeLabel(days: number): string {
-  return days === 1 ? "יום לפני" : `${days} ימים לפני`;
+/** One, two and many, the way Hebrew counts them. */
+function count(amount: number, one: string, two: string, many: string): string {
+  if (amount === 1) return one;
+  return amount === 2 ? two : `${amount} ${many}`;
+}
+
+function reminderLabel(offset: ReminderOffset): string {
+  const { days, hours } = readOffset(offset);
+  return `${days > 0 ? count(days, "יום", "יומיים", "ימים") : count(hours, "שעה", "שעתיים", "שעות")} לפני`;
+}
+
+/** "תזכורת 3 ימים לפני ויום לפני"; empty when none is still ahead. */
+export function remindersLabel(event: CalendarEventItem, now: Date): string {
+  const labels = upcomingReminders(event, now).map(reminderLabel);
+  return labels.length > 0 ? `תזכורת ${labels.join(" ו")}` : "";
 }
 
 function savedOn(bundle: SavedBundle, now: Date): string {
@@ -27,9 +40,9 @@ function savedOn(bundle: SavedBundle, now: Date): string {
 
 /** "אתמול, 2 אירועים" */
 export function bundleCaption(bundle: SavedBundle, now: Date): string {
-  const count = bundle.events.length;
-  const events = count === 1 ? "אירוע אחד" : `${count} אירועים`;
-  return count === 0 ? savedOn(bundle, now) : `${savedOn(bundle, now)}, ${events}`;
+  const found = bundle.events.length;
+  const events = found === 1 ? "אירוע אחד" : `${found} אירועים`;
+  return found === 0 ? savedOn(bundle, now) : `${savedOn(bundle, now)}, ${events}`;
 }
 
 /** "נשארה משימה אחת"; empty for a bundle that has no tasks. */

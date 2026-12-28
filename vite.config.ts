@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { createRequire } from "node:module";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import { loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
@@ -40,11 +40,25 @@ function pdfjsAssets(): Plugin {
   };
 }
 
-export default defineConfig({
+const GOOGLE_SECTION = /<!-- google-calendar:start -->[\s\S]*?<!-- google-calendar:end -->/g;
+
+/** The privacy page describes the Google connection only in a build that has it. */
+function privacyMatchesBuild(hasGoogleCalendar: boolean): Plugin {
+  return {
+    name: "privacy-matches-build",
+    transformIndexHtml: (html) => (hasGoogleCalendar ? html : html.replace(GOOGLE_SECTION, "")),
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  build: {
+    rolldownOptions: { input: ["index.html", "privacy.html"] },
+  },
   plugins: [
     react(),
     tailwindcss(),
     pdfjsAssets(),
+    privacyMatchesBuild(Boolean(loadEnv(mode, process.cwd()).VITE_GOOGLE_CLIENT_ID?.trim())),
     VitePWA({
       strategies: "injectManifest",
       srcDir: "src/pwa",
@@ -66,4 +80,4 @@ export default defineConfig({
       include: ["src/domain/**", "src/adapters/**", "src/pwa/shareInbox.ts"],
     },
   },
-});
+}));

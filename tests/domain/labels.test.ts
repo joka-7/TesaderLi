@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bundleCaption, daysBeforeLabel, eventWhen, tasksLeftLabel } from "../../src/domain/labels";
+import { bundleCaption, eventWhen, remindersLabel, tasksLeftLabel } from "../../src/domain/labels";
 import type { SavedBundle } from "../../src/domain/models";
 import { bundle, event, NOW, task, timed } from "../fixtures";
 
@@ -19,8 +19,19 @@ describe("eventWhen", () => {
   ])("%#", (e, label) => expect(eventWhen(e)).toBe(label));
 });
 
-describe("daysBeforeLabel", () => {
-  it.each([[1, "יום לפני"], [3, "3 ימים לפני"]])("%i", (days, label) => expect(daysBeforeLabel(days)).toBe(label));
+describe("remindersLabel", () => {
+  it.each([
+    [["-P3D", "-P1D"], "תזכורת 3 ימים לפני ויום לפני"],
+    [["-P2D"], "תזכורת יומיים לפני"],
+    [["-PT1H"], "תזכורת שעה לפני"],
+    [["-PT2H"], "תזכורת שעתיים לפני"],
+    [["-PT5H"], "תזכורת 5 שעות לפני"],
+    [[], ""],
+  ] as const)("%j", (reminders, label) => expect(remindersLabel(event({ reminders }), NOW)).toBe(label));
+
+  it("is empty once the reminders have passed", () => {
+    expect(remindersLabel(event({ reminders: ["-P1D"] }), new Date("2027-01-06T10:00:00Z"))).toBe("");
+  });
 });
 
 describe("bundleCaption", () => {

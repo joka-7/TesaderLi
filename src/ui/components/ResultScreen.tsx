@@ -2,11 +2,11 @@ import { useState } from "react";
 import { checklistMessage, shareText, type ShareOutcome } from "../../adapters/whatsappShare";
 import type { CalendarEventItem, SavedBundle } from "../../domain/models";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
-import { downloadText } from "../download";
+import { handOver, opensFiles } from "../handOver";
 import type { CalendarAccount } from "../useCalendarAccount";
 import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
 import { AccountActions } from "./AccountActions";
-import { EventCard, LinkActions } from "./EventCard";
+import { EventCard, FileActions } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { Page } from "./Page";
 import { TaskList } from "./TaskList";
@@ -58,9 +58,9 @@ export function ResultScreen({
     }));
   }
 
-  function download(): void {
+  function addByFile(chosen: readonly CalendarEventItem[], name: string): void {
     const { extension, mimeType } = calendarFile;
-    downloadText(`${bundle.title}.${extension}`, mimeType, calendarFile.fileFor(events, bundle.id, new Date()));
+    handOver(`${name}.${extension}`, mimeType, calendarFile.fileFor(chosen, bundle.id, new Date()));
   }
 
   const missing = adds ? events.filter((event) => adds.stateOf(event) !== "added") : [];
@@ -74,18 +74,18 @@ export function ResultScreen({
       >
         {adds.isBusy ? "רגע, מוסיף…" : missing.length === 0 ? "הכול ביומן" : "הוסף הכול ליומן"}
       </button>
-      <button type="button" className="mt-1 w-full py-2 text-sm font-medium text-accent" onClick={download}>
-        או הורדה כקובץ (<bdi>.ics</bdi>)
+      <button type="button" className="mt-1 w-full py-2 text-sm font-medium text-accent" onClick={() => addByFile(events, bundle.title)}>
+        או כקובץ (<bdi>.ics</bdi>)
       </button>
     </>
   );
   const fileFooter = (
     <>
-      <button type="button" className="btn" onClick={download}>
-        הורד הכול כקובץ (<bdi>.ics</bdi>)
+      <button type="button" className="btn" onClick={() => addByFile(events, bundle.title)}>
+        הוסף הכול ליומן
       </button>
       <p className="mt-1.5 text-center text-sm text-muted">
-        הקובץ כולל את כל התזכורות. ליומן Google מייבאים אותו במחשב.
+        {opensFiles() ? "נפתח ביומן של הטלפון, עם התזכורות" : "יורד קובץ לפתיחה ביומן, עם התזכורות"}
       </p>
     </>
   );
@@ -159,7 +159,7 @@ export function ResultScreen({
                 {adds ? (
                   <AccountActions event={event} adds={adds} />
                 ) : (
-                  <LinkActions event={event} calendar={calendarLink} />
+                  <FileActions onAdd={() => addByFile([event], event.title)} googleLink={calendarLink.linkFor(event)} />
                 )}
               </EventCard>
             ),

@@ -1,6 +1,6 @@
 /** The deterministic rules applied to whatever the AI found, before anything is shown. */
 
-import { addDays, israelNow } from "./dates";
+import { addHours, israelNow } from "./dates";
 import { deduplicate } from "./deduplicator";
 import type { CalendarEventItem, EventCategory, ExtractedBundle, ReminderOffset } from "./models";
 
@@ -39,43 +39,21 @@ export function applyRules(bundle: ExtractedBundle, rules: Rules = DEFAULT_RULES
   return deduplicate({ ...bundle, events: bundle.events.map((event) => applyToEvent(event, rules)) });
 }
 
-const DAYS_BEFORE = /^-P(\d+)D$/;
+const OFFSET = /^-P(?:(\d+)D|T(\d+)H)$/;
 
-/** One whole-day reminder, as an event of its own. */
-export interface ReminderEvent {
-  readonly daysBefore: number;
-  readonly event: CalendarEventItem;
+/** How long before the start a reminder comes. */
+export function readOffset(offset: ReminderOffset): { readonly days: number; readonly hours: number } {
+  const [, days = 0, hours = 0] = OFFSET.exec(offset) ?? [];
+  return { days: Number(days), hours: Number(hours) };
 }
 
-/**
- * The event's day-based reminders as separate all-day events, because a Google
- * Calendar link can't carry reminders. Reminders whose day has passed are left out.
- */
-export function reminderEvents(
-  event: CalendarEventItem,
-  now: Date,
-  rules: Rules = DEFAULT_RULES,
-): readonly ReminderEvent[] {
-  const today = israelNow(now).date;
-  return event.reminders.flatMap((offset) => {
-    const daysBefore = Number(DAYS_BEFORE.exec(offset)?.[1] ?? 0);
-    const date = addDays(event.startDate, -daysBefore);
-    if (daysBefore === 0 || date < today) return [];
-    const when = daysBefore === 1 ? "מחר" : `בעוד ${daysBefore} ימים`;
-    return [
-      {
-        daysBefore,
-        event: {
-          id: `${event.id}-${daysBefore}d`,
-          title: `תזכורת: ${when} ${plainTitle(event, rules)}`,
-          category: "general" as const,
-          startDate: date,
-          endDate: date,
-          isAllDay: true,
-          reminders: [],
-          ...(event.notes ? { notes: event.notes } : {}),
-        },
-      },
-    ];
+/** The event's reminders whose moment hasn't passed. An all-day event starts at midnight. */
+export function upcomingReminders(event: CalendarEventItem, now: Date): readonly ReminderOffset[] {
+  const current = israelNow(now);
+  const start = event.isAllDay || !event.startTime ? "00:00" : event.startTime;
+  return event.reminders.filter((offset) => {
+    const { days, hours } = readOffset(offset);
+    const moment = addHours(event.startDate, start, -(days * 24 + hours));
+    return `${moment.date}T${moment.time}` > `${current.date}T${current.time}`;
   });
 }

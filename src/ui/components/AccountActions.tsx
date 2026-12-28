@@ -2,7 +2,6 @@ import type { AddState } from "../../domain/calendarAdds";
 import type { CalendarEventItem } from "../../domain/models";
 import type { CalendarAdds } from "../useCalendarAdds";
 import { Alert } from "./Alert";
-import { ReminderNote } from "./EventCard";
 
 const BUTTON_TEXTS: Readonly<Record<Exclude<AddState, "added">, string>> = {
   new: "הוסף ליומן",
@@ -25,7 +24,6 @@ export function AccountActions({ event, adds }: AccountActionsProps) {
   const holding = adds.holding(event);
   return (
     <>
-      <ReminderNote event={event} />
       {adds.calendars.length > 1 && (
         <label className="mt-2.5 flex items-center gap-2">
           <span className="text-sm text-muted">יומן</span>

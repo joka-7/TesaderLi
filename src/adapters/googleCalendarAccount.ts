@@ -8,6 +8,7 @@ import { TIME_ZONE } from "../domain/dates";
 import { hash } from "../domain/deduplicator";
 import { rangeOf } from "../domain/eventRange";
 import type { CalendarEventItem, ReminderOffset } from "../domain/models";
+import { readOffset } from "../domain/ruleEngine";
 import {
   CalendarAccountError,
   type CalendarAccountPort,
@@ -32,9 +33,9 @@ const DAY = 24 * HOUR;
 const MORNING = 9 * HOUR;
 
 function minutesBefore(offset: ReminderOffset, isAllDay: boolean): number {
-  const [, days, hours] = /^-P(?:(\d+)D|T(\d+)H)$/.exec(offset) ?? [];
-  const minutes = Number(days ?? 0) * DAY + Number(hours ?? 0) * HOUR;
-  return isAllDay && days ? minutes - MORNING : minutes;
+  const { days, hours } = readOffset(offset);
+  const minutes = days * DAY + hours * HOUR;
+  return isAllDay && days > 0 ? minutes - MORNING : minutes;
 }
 
 /** The Calendar API's event resource. Reminders of an all-day event ring at 9:00. */

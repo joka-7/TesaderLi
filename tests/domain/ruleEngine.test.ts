@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyRules, DEFAULT_RULES, plainTitle, reminderEvents, withReminders } from "../../src/domain/ruleEngine";
-import { bundle, event, NOW, task, timed } from "../fixtures";
+import { applyRules, DEFAULT_RULES, plainTitle, upcomingReminders, withReminders } from "../../src/domain/ruleEngine";
+import { bundle, event, task, timed } from "../fixtures";
 
 const exam = event({ title: "מבחן בחשבון", category: "exam", startDate: "2027-01-03", endDate: "2027-01-03" });
 const only = (e: ReturnType<typeof event>) => applyRules(bundle({ events: [e] })).events[0];
@@ -59,22 +59,22 @@ describe("plainTitle", () => {
   });
 });
 
-describe("reminderEvents", () => {
-  const ruled = withReminders({ ...exam, title: "📝 מבחן בחשבון", notes: "שברים" });
+describe("upcomingReminders", () => {
+  const ruled = withReminders(exam);
 
-  it("makes an all-day event for each day-based reminder", () => {
-    expect(reminderEvents(ruled, NOW).map(({ event: e }) => [e.startDate, e.title, e.isAllDay, e.notes])).toEqual([
-      ["2026-12-31", "תזכורת: בעוד 3 ימים מבחן בחשבון", true, "שברים"],
-      ["2027-01-02", "תזכורת: מחר מבחן בחשבון", true, "שברים"],
-    ]);
+  it.each([
+    ["2026-12-30T21:59:00Z", ["-P3D", "-P1D"]], // a minute to midnight in Israel
+    ["2026-12-30T22:00:00Z", ["-P1D"]],
+    ["2027-01-02T10:00:00Z", []],
+  ])("for an all-day exam on 3.1, at %s", (now, expected) => {
+    expect(upcomingReminders(ruled, new Date(now))).toEqual(expected);
   });
 
-  it("leaves out a reminder whose day has passed", () => {
-    expect(reminderEvents(ruled, new Date("2027-01-01T10:00:00Z")).map((r) => r.daysBefore)).toEqual([1]);
-  });
-
-  it("leaves out reminders of hours", () => {
-    expect(reminderEvents(withReminders(timed()), NOW)).toEqual([]);
+  it.each([
+    ["2026-12-30T13:29:00Z", ["-PT2H"]],
+    ["2026-12-30T13:30:00Z", []],
+  ])("for training at 17:30, at %s", (now, expected) => {
+    expect(upcomingReminders(withReminders(timed()), new Date(now))).toEqual(expected);
   });
 });
 
