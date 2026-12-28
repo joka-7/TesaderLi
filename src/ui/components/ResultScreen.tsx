@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { checklistMessage, shareText, type ShareOutcome } from "../../adapters/whatsappShare";
 import type { CalendarEventItem, SavedBundle } from "../../domain/models";
+import type { ReminderDefaults } from "../../domain/ruleEngine";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
 import { handOver, opensFiles } from "../handOver";
 import type { CalendarAccount } from "../useCalendarAccount";
@@ -23,6 +24,7 @@ const SHARE_NOTES: Readonly<Record<ShareOutcome, string>> = {
 export interface ResultScreenProps {
   readonly bundle: SavedBundle;
   readonly unreadPages: number;
+  readonly reminderDefaults: ReminderDefaults;
   readonly calendarLink: CalendarLinkPort;
   readonly calendarFile: CalendarFilePort;
   /** `null` where connecting a calendar isn't offered. */
@@ -34,6 +36,7 @@ export interface ResultScreenProps {
 export function ResultScreen({
   bundle,
   unreadPages,
+  reminderDefaults,
   calendarLink,
   calendarFile,
   calendarAccount,
@@ -46,8 +49,12 @@ export function ResultScreen({
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome>("shared");
   const adds = useCalendarAdds(bundle, calendarAccount, onUpdate);
 
-  function replaceEvent(id: string, next: CalendarEventItem | null): void {
-    onUpdate((now) => ({ ...now, events: now.events.flatMap((e) => (e.id === id ? (next ?? []) : e)) }));
+  function changeEvent(id: string, change: (event: CalendarEventItem) => CalendarEventItem | null): void {
+    onUpdate((now) => ({ ...now, events: now.events.flatMap((e) => (e.id === id ? (change(e) ?? []) : e)) }));
+  }
+
+  function closeForm(id: string, next: CalendarEventItem | null): void {
+    changeEvent(id, () => next);
     setEditedId(null);
   }
 
@@ -150,12 +157,18 @@ export function ResultScreen({
               <EventForm
                 key={event.id}
                 event={event}
-                onSave={(next) => replaceEvent(event.id, next)}
+                reminderDefaults={reminderDefaults}
+                onSave={(next) => closeForm(event.id, next)}
                 onCancel={() => setEditedId(null)}
-                onRemove={() => replaceEvent(event.id, null)}
+                onRemove={() => closeForm(event.id, null)}
               />
             ) : (
-              <EventCard key={event.id} event={event} onEdit={() => setEditedId(event.id)}>
+              <EventCard
+                key={event.id}
+                event={event}
+                onEdit={() => setEditedId(event.id)}
+                onRemindersChange={(reminders) => changeEvent(event.id, (now) => ({ ...now, reminders }))}
+              >
                 {adds ? (
                   <AccountActions event={event} adds={adds} />
                 ) : (

@@ -1,15 +1,18 @@
 import { useId, useState, type FormEvent } from "react";
 import { editEvent, type EventEdit } from "../../domain/editEvent";
 import type { CalendarEventItem } from "../../domain/models";
+import type { ReminderDefaults } from "../../domain/ruleEngine";
 
 export interface EventFormProps {
   readonly event: CalendarEventItem;
+  /** For an event that gains or loses its hour here. */
+  readonly reminderDefaults: ReminderDefaults;
   readonly onSave: (event: CalendarEventItem) => void;
   readonly onCancel: () => void;
   readonly onRemove: () => void;
 }
 
-export function EventForm({ event, onSave, onCancel, onRemove }: EventFormProps) {
+export function EventForm({ event, reminderDefaults, onSave, onCancel, onRemove }: EventFormProps) {
   const id = useId();
   const [edit, setEdit] = useState<EventEdit>({
     title: event.title,
@@ -24,7 +27,7 @@ export function EventForm({ event, onSave, onCancel, onRemove }: EventFormProps)
 
   function submit(submitted: FormEvent): void {
     submitted.preventDefault();
-    onSave(editEvent(event, edit));
+    onSave(editEvent(event, edit, reminderDefaults));
   }
 
   return (

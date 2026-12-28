@@ -12,7 +12,6 @@ import {
 } from "modeldispatcher-browser-agent";
 import type { ExtractedBundle } from "../domain/models";
 import { InvalidReplyError, parseBundle } from "../domain/parseBundle";
-import { applyRules } from "../domain/ruleEngine";
 import { ExtractionError, type ExtractorPort } from "../ports/extractorPort";
 import { instructions } from "./extractionPrompt";
 import { filesToImages, type ImagesResult } from "./filesToImages";
@@ -21,10 +20,10 @@ import { filesToImages, type ImagesResult } from "./filesToImages";
  * the per-minute allowance of small free plans, which count this limit too. */
 const MAX_TOKENS = 6000;
 
-/** A reply, from an API or pasted from a chat, as a bundle ready to show. */
+/** What a reply holds, whether it came from an API or was pasted from a chat. */
 export function readReply(reply: string): ExtractedBundle {
   try {
-    return applyRules(parseBundle(reply));
+    return parseBundle(reply);
   } catch (error) {
     if (error instanceof InvalidReplyError) throw new ExtractionError("unusable-reply", "", { cause: error });
     throw error;

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { applyRules, DEFAULT_RULES, plainTitle, upcomingReminders, withReminders } from "../../src/domain/ruleEngine";
-import { bundle, event, task, timed } from "../fixtures";
+import { applyRules, DEFAULT_RULES, defaultReminders, plainTitle } from "../../src/domain/ruleEngine";
+import { before, bundle, day, event, task, timed } from "../fixtures";
 
 const exam = event({ title: "מבחן בחשבון", category: "exam", startDate: "2027-01-03", endDate: "2027-01-03" });
 const only = (e: ReturnType<typeof event>) => applyRules(bundle({ events: [e] })).events[0];
 
 describe("applyRules", () => {
-  it("prefixes an exam and reminds 3 days and 1 day before", () => {
-    expect(only(exam)).toMatchObject({ title: "📝 מבחן בחשבון", isAllDay: true, reminders: ["-P3D", "-P1D"] });
+  it("prefixes an exam and reminds 3 days before at 9:00 and the evening before", () => {
+    expect(only(exam)).toMatchObject({ title: "📝 מבחן בחשבון", isAllDay: true, reminders: [day(3, "09:00"), day(1, "21:00")] });
   });
 
   it.each(["📝 מבחן בחשבון", "📝מבחן בחשבון"])("doesn't prefix %s again", (title) => {
@@ -33,22 +33,26 @@ describe("applyRules", () => {
   });
 
   it("uses the rules it is given", () => {
-    const rules = { ...DEFAULT_RULES, examPrefix: "", examReminders: ["-P7D"] as const };
+    const rules = { examPrefix: "", reminders: { ...DEFAULT_RULES.reminders, exam: [day(7, "08:00")] } };
     expect(applyRules(bundle({ events: [exam] }), rules).events[0]).toMatchObject({
       title: "מבחן בחשבון",
-      reminders: ["-P7D"],
+      reminders: [day(7, "08:00")],
     });
   });
 });
 
-describe("withReminders", () => {
+describe("defaultReminders", () => {
+  const defaults = { exam: [day(1, "20:00")], timed: [before(30, "minutes")] };
+
   it.each([
-    ["training", false, ["-PT2H"]],
-    ["school_event", false, ["-PT2H"]],
-    ["general", false, []],
-    ["training", true, []],
-  ] as const)("%s, all day %s", (category, isAllDay, reminders) => {
-    expect(withReminders(timed({ category, isAllDay })).reminders).toEqual(reminders);
+    ["exam", true, defaults.exam],
+    ["exam", false, defaults.exam],
+    ["training", false, defaults.timed],
+    ["school_event", false, defaults.timed],
+    ["general", false, defaults.timed],
+    ["school_event", true, []],
+  ] as const)("%s, all day %s", (category, isAllDay, expected) => {
+    expect(defaultReminders({ category, isAllDay }, defaults)).toEqual(expected);
   });
 });
 
@@ -56,25 +60,6 @@ describe("plainTitle", () => {
   it("removes the exam prefix only", () => {
     expect(plainTitle(event({ title: "📝 מבחן" }))).toBe("מבחן");
     expect(plainTitle(event({ title: "טיול" }))).toBe("טיול");
-  });
-});
-
-describe("upcomingReminders", () => {
-  const ruled = withReminders(exam);
-
-  it.each([
-    ["2026-12-30T21:59:00Z", ["-P3D", "-P1D"]], // a minute to midnight in Israel
-    ["2026-12-30T22:00:00Z", ["-P1D"]],
-    ["2027-01-02T10:00:00Z", []],
-  ])("for an all-day exam on 3.1, at %s", (now, expected) => {
-    expect(upcomingReminders(ruled, new Date(now))).toEqual(expected);
-  });
-
-  it.each([
-    ["2026-12-30T13:29:00Z", ["-PT2H"]],
-    ["2026-12-30T13:30:00Z", []],
-  ])("for training at 17:30, at %s", (now, expected) => {
-    expect(upcomingReminders(withReminders(timed()), new Date(now))).toEqual(expected);
   });
 });
 

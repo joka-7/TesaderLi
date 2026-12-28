@@ -1,7 +1,17 @@
-import type { CalendarEventItem, ChecklistTaskItem, ExtractedBundle } from "../src/domain/models";
+import type {
+  BeforeReminder,
+  CalendarEventItem,
+  ChecklistTaskItem,
+  DayReminder,
+  ExtractedBundle,
+  ReminderUnit,
+} from "../src/domain/models";
 
 /** Monday 28.12.2026, 23:30 in Israel: still 28.12 there, and in UTC. */
 export const NOW = new Date("2026-12-28T21:30:00Z");
+
+export const day = (daysBefore: number, time: string): DayReminder => ({ kind: "day", daysBefore, time });
+export const before = (amount: number, unit: ReminderUnit): BeforeReminder => ({ kind: "before", amount, unit });
 
 export function event(overrides: Partial<CalendarEventItem> = {}): CalendarEventItem {
   return {

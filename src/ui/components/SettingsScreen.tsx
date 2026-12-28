@@ -1,23 +1,36 @@
 import type { AgentConfig, ExternalChatProviderId } from "modeldispatcher-browser-agent";
 import { ModelPicker } from "modeldispatcher-react-ui";
+import type { ReminderDefaults } from "../../domain/ruleEngine";
 import type { CalendarAccount } from "../useCalendarAccount";
 import { CalendarSettings } from "./CalendarSettings";
 import { Page } from "./Page";
+import { ReminderSettings } from "./ReminderSettings";
 
 export interface SettingsScreenProps {
   readonly config: AgentConfig;
   readonly favorite: ExternalChatProviderId | null;
   readonly onConfigChange: (config: AgentConfig) => void;
   readonly onFavoriteChange: (favorite: ExternalChatProviderId | null) => void;
+  readonly reminderDefaults: ReminderDefaults;
+  readonly onReminderDefaultsChange: (defaults: ReminderDefaults) => void;
   /** `null` leaves the calendar connection out altogether. */
   readonly calendarAccount: CalendarAccount | null;
   readonly onDone: () => void;
 }
 
-export function SettingsScreen({ config, favorite, onConfigChange, onFavoriteChange, calendarAccount, onDone }: SettingsScreenProps) {
+export function SettingsScreen({
+  config,
+  favorite,
+  onConfigChange,
+  onFavoriteChange,
+  reminderDefaults,
+  onReminderDefaultsChange,
+  calendarAccount,
+  onDone,
+}: SettingsScreenProps) {
   return (
     <Page
-      title={calendarAccount ? "הגדרות" : "הגדרות AI"}
+      title="הגדרות"
       onBack={onDone}
       footer={
         <button type="button" className="btn" onClick={onDone}>
@@ -36,6 +49,7 @@ export function SettingsScreen({ config, favorite, onConfigChange, onFavoriteCha
           onExternalChatFavoriteChange={onFavoriteChange}
           locale="he"
         />
+        <ReminderSettings defaults={reminderDefaults} onChange={onReminderDefaultsChange} />
         {calendarAccount && <CalendarSettings account={calendarAccount} />}
       </div>
     </Page>

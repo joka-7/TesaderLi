@@ -1,8 +1,8 @@
 /** Hebrew wording for events and saved bundles. */
 
 import { addDays, dayLabel, israelNow, shortDate } from "./dates";
-import type { CalendarEventItem, ReminderOffset, SavedBundle } from "./models";
-import { readOffset, upcomingReminders } from "./ruleEngine";
+import type { CalendarEventItem, Reminder, ReminderUnit, SavedBundle } from "./models";
+import { upcomingReminders } from "./reminders";
 
 /** "יום רביעי 30.12, 17:30 עד 19:00" */
 export function eventWhen(event: CalendarEventItem): string {
@@ -20,15 +20,37 @@ function count(amount: number, one: string, two: string, many: string): string {
   return amount === 2 ? two : `${amount} ${many}`;
 }
 
-function reminderLabel(offset: ReminderOffset): string {
-  const { days, hours } = readOffset(offset);
-  return `${days > 0 ? count(days, "יום", "יומיים", "ימים") : count(hours, "שעה", "שעתיים", "שעות")} לפני`;
+const UNIT_WORDS: Readonly<Record<ReminderUnit, readonly [one: string, two: string, many: string]>> = {
+  minutes: ["דקה", "שתי דקות", "דקות"],
+  hours: ["שעה", "שעתיים", "שעות"],
+  days: ["יום", "יומיים", "ימים"],
+};
+
+/** "שעתיים לפני", "3 ימים לפני" */
+export function beforeLabel(amount: number, unit: ReminderUnit): string {
+  return `${count(amount, ...UNIT_WORDS[unit])} לפני`;
 }
 
-/** "תזכורת 3 ימים לפני ויום לפני"; empty when none is still ahead. */
+/** "3 ימים לפני"; "ביום עצמו" for the event's own day. */
+export function daysBeforeLabel(days: number): string {
+  return days === 0 ? "ביום עצמו" : beforeLabel(days, "days");
+}
+
+function reminderLabel(reminder: Reminder): string {
+  return reminder.kind === "day"
+    ? `${daysBeforeLabel(reminder.daysBefore)} ב-${reminder.time.replace(/^0/, "")}`
+    : beforeLabel(reminder.amount, reminder.unit);
+}
+
+/** "תזכורת 3 ימים לפני ב-9:00 ויום לפני ב-21:00" */
 export function remindersLabel(event: CalendarEventItem, now: Date): string {
+  if (event.reminders.length === 0) return "בלי תזכורת";
   const labels = upcomingReminders(event, now).map(reminderLabel);
-  return labels.length > 0 ? `תזכורת ${labels.join(" ו")}` : "";
+  if (labels.length === 0) return "זמן התזכורת עבר";
+  const last = labels.at(-1) ?? "";
+  if (labels.length === 1) return `תזכורת ${last}`;
+  // Hebrew joins "and" to a word, but needs a hyphen before a digit.
+  return `תזכורת ${labels.slice(0, -1).join(", ")} ו${/^\d/.test(last) ? "-" : ""}${last}`;
 }
 
 function savedOn(bundle: SavedBundle, now: Date): string {

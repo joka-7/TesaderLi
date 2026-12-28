@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { googleCalendarAccount, googleEventId, toGoogleEvent } from "../../src/adapters/googleCalendarAccount";
 import type { GoogleOAuth, TokenClientConfig, TokenResponse } from "../../src/adapters/googleOAuth";
-import { event, timed } from "../fixtures";
+import { before, day, event, NOW, timed } from "../fixtures";
 
 const SCOPE = "660e4a32-d0d4-40c6-b4d0-7c62e4be7dff";
 const GRANTED: TokenResponse = { access_token: "token-1", expires_in: 3600 };
@@ -47,7 +47,7 @@ function setup({ answer = (c) => c.callback(GRANTED), replies = [], hint, grants
 
 describe("toGoogleEvent", () => {
   it("writes a timed event in Israel time, with its reminder", () => {
-    expect(toGoogleEvent(timed({ location: "אולם הפיס", reminders: ["-PT2H"] }))).toEqual({
+    expect(toGoogleEvent(timed({ location: "אולם הפיס", reminders: [before(2, "hours")] }), NOW)).toEqual({
       summary: "אימון",
       location: "אולם הפיס",
       description: "",
@@ -58,19 +58,14 @@ describe("toGoogleEvent", () => {
     });
   });
 
-  it("reminds of an all-day exam at 9:00, three days and one day before", () => {
-    const exam = toGoogleEvent(event({ category: "exam", reminders: ["-P3D", "-P1D"] }));
+  it("counts an all-day event's reminders back from midnight, leaving out one on the day itself", () => {
+    const exam = toGoogleEvent(event({ reminders: [day(3, "09:00"), day(1, "21:00"), day(0, "09:00")] }), NOW);
     expect(exam).toMatchObject({ start: { date: "2027-01-07" }, end: { date: "2027-01-08" }, transparency: "transparent" });
-    // Minutes back from midnight: 24h − 9h, and 72h − 9h.
-    expect(exam.reminders.overrides?.map((r) => r.minutes)).toEqual([63 * 60, 15 * 60]);
+    expect(exam.reminders.overrides.map((r) => r.minutes)).toEqual([63 * 60, 3 * 60]);
   });
 
-  it("counts whole days back from a timed exam", () => {
-    expect(toGoogleEvent(timed({ reminders: ["-P1D"] })).reminders.overrides).toEqual([{ method: "popup", minutes: 1440 }]);
-  });
-
-  it("leaves an event without reminders to the calendar's own", () => {
-    expect(toGoogleEvent(event()).reminders).toEqual({ useDefault: true });
+  it("adds no reminder the card doesn't show", () => {
+    expect(toGoogleEvent(event(), NOW).reminders).toEqual({ useDefault: false, overrides: [] });
   });
 });
 
@@ -166,7 +161,7 @@ describe("add", () => {
     });
   });
 
-  it("updates the event when it is there already, clearing the hour and reminders it no longer has", async () => {
+  it("updates the event when it is there already, clearing the hour it no longer has", async () => {
     const { account, fetch, sent } = setup({ replies: [json({ error: { message: "duplicate" } }, 409), json({})] });
     await account.add("f", SCOPE, event());
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -174,7 +169,7 @@ describe("add", () => {
     expect(sent(1)).toMatchObject({
       method: "PATCH",
       body: { status: "confirmed", start: { date: "2027-01-07", dateTime: null, timeZone: null },
-        reminders: { useDefault: true, overrides: [] },
+        reminders: { useDefault: false, overrides: [] },
       },
     });
   });

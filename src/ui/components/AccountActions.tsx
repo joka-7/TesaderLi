@@ -1,5 +1,6 @@
 import type { AddState } from "../../domain/calendarAdds";
 import type { CalendarEventItem } from "../../domain/models";
+import { minutesBeforeStart, upcomingReminders } from "../../domain/reminders";
 import type { CalendarAdds } from "../useCalendarAdds";
 import { Alert } from "./Alert";
 
@@ -22,8 +23,12 @@ export interface AccountActionsProps {
 export function AccountActions({ event, adds }: AccountActionsProps) {
   const state = adds.stateOf(event);
   const holding = adds.holding(event);
+  const hasReminderAfterStart = upcomingReminders(event, new Date()).some((r) => minutesBeforeStart(event, r) < 0);
   return (
     <>
+      {hasReminderAfterStart && (
+        <p className="mt-1.5 text-sm text-muted">תזכורת ביום האירוע עצמו לא עוברת ליומן המחובר.</p>
+      )}
       {adds.calendars.length > 1 && (
         <label className="mt-2.5 flex items-center gap-2">
           <span className="text-sm text-muted">יומן</span>

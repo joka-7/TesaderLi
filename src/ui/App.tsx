@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { readReply } from "../adapters/dispatcherExtractor";
 import { chatQuestion } from "../adapters/extractionPrompt";
 import type { ExtractedBundle, SavedBundle } from "../domain/models";
+import { applyRules, DEFAULT_RULES, type ReminderDefaults } from "../domain/ruleEngine";
 import type { CalendarAccountPort } from "../ports/calendarAccountPort";
 import type { CalendarFilePort, CalendarLinkPort } from "../ports/calendarExportPort";
 import type { ExtractionInput, ExtractorPort } from "../ports/extractorPort";
@@ -54,6 +55,9 @@ export function App({
   const [storageFailed, setStorageFailed] = useState(false);
   const [config, setConfig] = useState(loadConfig);
   const [favorite, setFavorite] = useState(loadExternalChatFavorite);
+  const [reminderDefaults, setReminderDefaults] = useState(
+    () => storage.loadReminderDefaults() ?? DEFAULT_RULES.reminders,
+  );
   const calendarAccount = useCalendarAccount(calendarPort, storage);
 
   function saveBundle(bundle: SavedBundle): void {
@@ -79,7 +83,8 @@ export function App({
   /** Show what was found, or say that nothing was. */
   function showResult(found: ExtractedBundle, unreadPages: number): string | undefined {
     if (found.events.length + found.tasks.length === 0) return NOTHING_FOUND;
-    const bundle = { ...found, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+    const ruled = applyRules(found, { ...DEFAULT_RULES, reminders: reminderDefaults });
+    const bundle = { ...ruled, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
     saveBundle(bundle);
     setDraft(EMPTY_DRAFT);
     open({ name: "result", bundleId: bundle.id, unreadPages });
@@ -111,6 +116,15 @@ export function App({
     saveExternalChatFavorite(next);
   }
 
+  function changeReminderDefaults(next: ReminderDefaults): void {
+    setReminderDefaults(next);
+    try {
+      storage.saveReminderDefaults(next);
+    } catch (error) {
+      console.error(error); // blocked storage: the choice lasts until the page closes
+    }
+  }
+
   const openBundle = screen.name === "result" ? bundles.find((b) => b.id === screen.bundleId) : undefined;
   const openSettings = (): void => open({ name: "settings" });
 
@@ -132,6 +146,8 @@ export function App({
           favorite={favorite}
           onConfigChange={changeConfig}
           onFavoriteChange={changeFavorite}
+          reminderDefaults={reminderDefaults}
+          onReminderDefaultsChange={changeReminderDefaults}
           calendarAccount={calendarAccount}
           onDone={goHome}
         />
@@ -149,6 +165,7 @@ export function App({
           key={openBundle.id}
           bundle={openBundle}
           unreadPages={screen.unreadPages}
+          reminderDefaults={reminderDefaults}
           calendarLink={calendarLink}
           calendarFile={calendarFile}
           calendarAccount={calendarAccount}

@@ -25,11 +25,11 @@ beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("dispatcherExtractor", () => {
-  it("sends the message and its pictures, and applies the rules to the answer", async () => {
+  it("sends the message and its pictures, and reads the answer", async () => {
     const { ask, extractor } = extractorWith(async () => REPLY);
     const { bundle, unreadPages } = await extractor.extract({ text: "שלום", files: [] }, NOW, live());
 
-    expect(bundle.events[1]).toMatchObject({ title: "📝 מבחן בחשבון", reminders: ["-P3D", "-P1D"] });
+    expect(bundle.events[1]).toMatchObject({ title: "מבחן בחשבון", startDate: "2027-01-03" });
     expect(unreadPages).toBe(2);
     expect(ask.mock.calls[0]?.[1]).toEqual([{ role: "user", content: "שלום", images: [image] }]);
     expect(ask.mock.calls[0]?.[2]).toMatchObject({ jsonMode: true, maxTokens: 6000 });

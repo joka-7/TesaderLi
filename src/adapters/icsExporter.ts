@@ -1,6 +1,7 @@
 import { TIME_ZONE } from "../domain/dates";
 import { rangeOf, type Moment } from "../domain/eventRange";
 import type { CalendarEventItem } from "../domain/models";
+import { minutesBeforeStart, upcomingReminders } from "../domain/reminders";
 import type { CalendarFilePort } from "../ports/calendarExportPort";
 
 const MAX_LINE_BYTES = 75;
@@ -73,6 +74,15 @@ function rangeLines(event: CalendarEventItem): string[] {
   ];
 }
 
+/** RFC 5545 §3.8.6.3: hours and minutes are exact time, so a clock change can't move the alarm. */
+function trigger(minutesBefore: number): string {
+  const total = Math.abs(minutesBefore);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const duration = `PT${hours ? `${hours}H` : ""}${minutes || !hours ? `${minutes}M` : ""}`;
+  return minutesBefore > 0 ? `-${duration}` : duration;
+}
+
 function eventLines(event: CalendarEventItem, scope: string, now: Date): string[] {
   return [
     "BEGIN:VEVENT",
@@ -82,11 +92,11 @@ function eventLines(event: CalendarEventItem, scope: string, now: Date): string[
     `SUMMARY:${escapeText(event.title)}`,
     ...(event.location ? [`LOCATION:${escapeText(event.location)}`] : []),
     ...(event.notes ? [`DESCRIPTION:${escapeText(event.notes)}`] : []),
-    ...event.reminders.flatMap((trigger) => [
+    ...upcomingReminders(event, now).flatMap((reminder) => [
       "BEGIN:VALARM",
       "ACTION:DISPLAY",
       `DESCRIPTION:${escapeText(event.title)}`,
-      `TRIGGER:${trigger}`,
+      `TRIGGER:${trigger(minutesBeforeStart(event, reminder))}`,
       "END:VALARM",
     ]),
     "END:VEVENT",

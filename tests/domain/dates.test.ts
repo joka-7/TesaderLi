@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addHours, dayLabel, daysBetween, isIsoDate, israelNow } from "../../src/domain/dates";
+import { addDays, addHours, dayLabel, daysBetween, isIsoDate, israelInstant, israelNow } from "../../src/domain/dates";
 
 describe("isIsoDate", () => {
   it.each([
@@ -42,4 +42,13 @@ describe("israelNow", () => {
     ["2026-12-28T22:30:00Z", { date: "2026-12-29", time: "00:30" }],
     ["2027-07-01T21:15:00Z", { date: "2027-07-02", time: "00:15" }],
   ])("%s", (instant, expected) => expect(israelNow(new Date(instant))).toEqual(expected));
+});
+
+describe("israelInstant", () => {
+  it.each([
+    ["2027-01-03", "00:00", "2027-01-02T22:00:00.000Z"],
+    ["2027-07-01", "09:00", "2027-07-01T06:00:00.000Z"],
+    ["2027-10-31", "01:30", "2027-10-30T22:30:00.000Z"], // happens twice: the first
+    ["2027-03-26", "02:30", "2027-03-26T00:30:00.000Z"], // never happens: 3:30, right after the change
+  ])("%s %s", (date, time, instant) => expect(new Date(israelInstant(date, time)).toISOString()).toBe(instant));
 });

@@ -2,7 +2,8 @@
 
 export const TIME_ZONE = "Asia/Jerusalem";
 
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"] as const;
 
@@ -60,6 +61,17 @@ export function israelNow(instant: Date): { readonly date: string; readonly time
 
 /** `date` + `time`, moved by whole hours; may roll into another day. */
 export function addHours(date: string, time: string, hours: number): { readonly date: string; readonly time: string } {
-  const moved = new Date(new Date(`${date}T${time}:00Z`).getTime() + hours * 3_600_000).toISOString();
+  const moved = new Date(new Date(`${date}T${time}:00Z`).getTime() + hours * HOUR_MS).toISOString();
   return { date: moved.slice(0, 10), time: moved.slice(11, 16) };
+}
+
+/** The instant (ms) at which a clock in Israel shows `date` and `time`. */
+export function israelInstant(date: string, time: string): number {
+  const asUtc = new Date(`${date}T${time}:00Z`).getTime();
+  // Summer time first: when the clock goes back, an hour that happens twice means its first time.
+  const match = [3, 2].map((offset) => asUtc - offset * HOUR_MS).find((instant) => {
+    const shown = israelNow(new Date(instant));
+    return shown.date === date && shown.time === time;
+  });
+  return match ?? asUtc - 2 * HOUR_MS; // an hour skipped when the clock goes forward
 }

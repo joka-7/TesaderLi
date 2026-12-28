@@ -7,8 +7,8 @@
 import { TIME_ZONE } from "../domain/dates";
 import { hash } from "../domain/deduplicator";
 import { rangeOf } from "../domain/eventRange";
-import type { CalendarEventItem, ReminderOffset } from "../domain/models";
-import { readOffset } from "../domain/ruleEngine";
+import type { CalendarEventItem } from "../domain/models";
+import { minutesBeforeStart, upcomingReminders } from "../domain/reminders";
 import {
   CalendarAccountError,
   type CalendarAccountPort,
@@ -27,19 +27,11 @@ const ROLES_THAT_WRITE = new Set<unknown>(["owner", "writer", "writerWithoutPriv
 const EXPIRY_MARGIN_MS = 60_000;
 const TIMEOUT_MS = 20_000;
 
-const HOUR = 60;
-const DAY = 24 * HOUR;
-/** Google counts an all-day event's reminders back from midnight. */
-const MORNING = 9 * HOUR;
+/** Google can't remind after an event has started, and an all-day one starts at midnight. */
+const isBeforeStart = (minutes: number): boolean => minutes >= 0;
 
-function minutesBefore(offset: ReminderOffset, isAllDay: boolean): number {
-  const { days, hours } = readOffset(offset);
-  const minutes = days * DAY + hours * HOUR;
-  return isAllDay && days > 0 ? minutes - MORNING : minutes;
-}
-
-/** The Calendar API's event resource. Reminders of an all-day event ring at 9:00. */
-export function toGoogleEvent(event: CalendarEventItem) {
+/** The Calendar API's event resource, with the reminders that are still ahead. */
+export function toGoogleEvent(event: CalendarEventItem, now: Date) {
   const range = rangeOf(event);
   const [start, end] =
     range.kind === "all-day"
@@ -52,16 +44,13 @@ export function toGoogleEvent(event: CalendarEventItem) {
     start,
     end,
     transparency: range.kind === "all-day" ? "transparent" : "opaque",
-    reminders:
-      event.reminders.length === 0
-        ? { useDefault: true }
-        : {
-            useDefault: false,
-            overrides: event.reminders.map((offset) => ({
-              method: "popup",
-              minutes: minutesBefore(offset, range.kind === "all-day"),
-            })),
-          },
+    reminders: {
+      useDefault: false,
+      overrides: upcomingReminders(event, now)
+        .map((reminder) => minutesBeforeStart(event, reminder))
+        .filter(isBeforeStart)
+        .map((minutes) => ({ method: "popup", minutes })),
+    },
   };
 }
 
@@ -199,21 +188,19 @@ export function googleCalendarAccount(
       const bearer = await accessToken();
       const events = `/calendars/${encodeURIComponent(calendarId)}/events`;
       const id = googleEventId(scope, event.id, calendarId);
-      const content = toGoogleEvent(event);
+      const content = toGoogleEvent(event, new Date(deps.now()));
       const inserted = await call(events, "POST", bearer, { id, ...content });
       if (inserted.ok) return;
       if (inserted.status !== 409) throw await refusal(inserted);
 
       // It is there already, or was deleted there: bring it back and up to date.
-      // An update merges, so what the event no longer has is cleared by name: the
-      // other kind of time, and earlier reminders.
+      // An update merges, so the kind of time the event no longer has is cleared by name.
       const noTime = { date: null, dateTime: null, timeZone: null };
       const updated = await call(`${events}/${id}`, "PATCH", bearer, {
         ...content,
         status: "confirmed",
         start: { ...noTime, ...content.start },
         end: { ...noTime, ...content.end },
-        reminders: { overrides: [], ...content.reminders },
       });
       if (!updated.ok) throw await refusal(updated);
     },

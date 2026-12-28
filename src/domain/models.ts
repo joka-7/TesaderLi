@@ -6,8 +6,24 @@ export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 export const TASK_CATEGORIES = ["equipment", "payment", "action"] as const;
 export type TaskCategory = (typeof TASK_CATEGORIES)[number];
 
-/** How long before the start to remind, as an RFC 5545 trigger. */
-export type ReminderOffset = `-P${number}D` | `-PT${number}H`;
+export const REMINDER_UNITS = ["minutes", "hours", "days"] as const;
+export type ReminderUnit = (typeof REMINDER_UNITS)[number];
+
+/** On a day, at an hour of its own: "3 days before, at 9:00". Zero days is the event's own day. */
+export interface DayReminder {
+  readonly kind: "day";
+  readonly daysBefore: number;
+  readonly time: string;
+}
+
+/** Counted back from the start: "2 hours before". */
+export interface BeforeReminder {
+  readonly kind: "before";
+  readonly amount: number;
+  readonly unit: ReminderUnit;
+}
+
+export type Reminder = DayReminder | BeforeReminder;
 
 export interface CalendarEventItem {
   readonly id: string;
@@ -21,7 +37,7 @@ export interface CalendarEventItem {
   readonly isAllDay: boolean;
   readonly location?: string;
   readonly notes?: string;
-  readonly reminders: readonly ReminderOffset[];
+  readonly reminders: readonly Reminder[];
 }
 
 export interface ChecklistTaskItem {
