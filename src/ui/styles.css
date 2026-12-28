@@ -1,0 +1,148 @@
+@import "tailwindcss";
+@import "@fontsource-variable/heebo";
+@import "modeldispatcher-react-ui/styles.css";
+
+:root {
+  color-scheme: light dark;
+  --page: #f3f6f9;
+  --card: #ffffff;
+  --ink: #12233a;
+  --muted: #53657a;
+  --line: #dbe3ea;
+  --box: #8a9bad;
+  --bar: #12233a;
+  --accent: #0b7299;
+  --note: #fdf3d9;
+  --alert: #fdeaea;
+  --alert-ink: #9b1c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d1826;
+    --card: #16263a;
+    --ink: #e8eff6;
+    --muted: #a3b4c6;
+    --line: #2b3f57;
+    --box: #7388a0;
+    --bar: #0a1420;
+    --accent: #62c3e6;
+    --note: #3a3218;
+    --alert: #431d20;
+    --alert-ink: #ffc9c9;
+  }
+}
+
+@theme inline {
+  --font-sans: "Heebo Variable", system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-box: var(--box);
+  --color-bar: var(--bar);
+  --color-accent: var(--accent);
+  --color-note: var(--note);
+  --color-alert: var(--alert);
+  --color-alert-ink: var(--alert-ink);
+  /* The filled button stays dark enough for white text in both themes. */
+  --color-action: #0b7299;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-[15px] leading-snug text-ink;
+  }
+  button,
+  a,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@utility card {
+  @apply rounded-[14px] border border-line bg-card px-3.5 py-3;
+}
+
+@utility btn {
+  @apply flex min-h-12 w-full items-center justify-center rounded-[11px] bg-action px-4 text-base font-bold text-white disabled:opacity-50;
+}
+
+@utility btn-outline {
+  @apply flex min-h-11 w-full items-center justify-center rounded-[11px] border-[1.5px] border-accent bg-card px-4 text-[15px] font-bold text-accent;
+}
+
+@utility field {
+  /* 16px keeps iPhones from zooming in when the field gets focus. */
+  @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink;
+}
+
+/* The shared AI settings, in this app's colours. Unlayered, to win over their own defaults. */
+.md-picker,
+.md-ask-externally,
+.md-paste-reply {
+  --md-accent: var(--accent);
+  --md-accent-ink: var(--card);
+  --md-accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --md-border: var(--line);
+  --md-text: var(--ink);
+  --md-text-muted: var(--muted);
+  --md-surface: var(--card);
+  --md-surface-muted: var(--card);
+}
+
+.md-picker {
+  max-width: none;
+}
+
+.md-picker .md-select,
+.md-picker .md-input,
+.md-paste-reply .md-paste-reply-textarea {
+  font-size: 1rem;
+}
+
+/* Keys and addresses read left to right. */
+.md-picker .md-input {
+  direction: ltr;
+}
+
+.md-ask-externally .md-ask-externally-btn,
+.md-paste-reply .md-paste-reply-btn {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 11px;
+  background: #0b7299;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Its status says the question was filled in even when a long one, or one with
+   files, opens the chat empty. ChatScreen shows its own. */
+.md-ask-externally .md-status {
+  display: none;
+}
+
+/* The checklist's box. */
+.check {
+  flex: none;
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--box);
+  border-radius: 6px;
+}
+
+.check:checked {
+  border-color: #0b7299;
+  background: #0b7299
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")
+    center / 85% no-repeat;
+}

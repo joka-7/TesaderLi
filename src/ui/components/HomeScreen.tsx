@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { bundleCaption, tasksLeftLabel } from "../../domain/labels";
+import type { SavedBundle } from "../../domain/models";
+import type { ExtractionInput } from "../../ports/extractorPort";
+import { errorText, type ErrorText } from "../errorText";
+import { Alert } from "./Alert";
+import { Icon, type IconProps } from "./Icon";
+import { Page } from "./Page";
+
+const PICKERS: readonly {
+  readonly label: string;
+  readonly icon: IconProps["name"];
+  readonly accept: string;
+  readonly camera?: true;
+}[] = [
+  { label: "תמונה", icon: "image", accept: "image/*" },
+  { label: "צילום", icon: "camera", accept: "image/*", camera: true },
+  { label: "PDF", icon: "pdf", accept: "application/pdf" },
+];
+
+export interface HomeScreenProps {
+  readonly draft: ExtractionInput;
+  readonly onDraftChange: (draft: ExtractionInput) => void;
+  readonly bundles: readonly SavedBundle[];
+  /** Resolves once the next screen is open, or with a line to show here. */
+  readonly onSubmit: (draft: ExtractionInput, signal: AbortSignal) => Promise<string | undefined>;
+  readonly onOpenBundle: (id: string) => void;
+  readonly onOpenSettings: () => void;
+}
+
+export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBundle, onOpenSettings }: HomeScreenProps) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ErrorText | null>(null);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  const isEmpty = !draft.text.trim() && draft.files.length === 0;
+
+  async function submit(): Promise<void> {
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const message = await onSubmit({ text: draft.text.trim(), files: draft.files }, controller.signal);
+      if (message) setProblem({ text: message, detail: "" });
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.error(error);
+        setProblem(errorText(error));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function addFiles(event: ChangeEvent<HTMLInputElement>): void {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = ""; // so the same file can be picked again after removing it
+    if (files.length > 0) onDraftChange({ ...draft, files: [...draft.files, ...files] });
+  }
+
+  return (
+    <Page
+      title="תסדר לי"
+      action={
+        <button type="button" onClick={onOpenSettings} aria-label="הגדרות AI" className="-me-2 p-2">
+          <Icon name="settings" />
+        </button>
+      }
+    >
+      <div className="px-4 py-5">
+        <label htmlFor="message" className="mb-3 block text-[22px] leading-tight font-bold">
+          מה לסדר לך?
+        </label>
+        <textarea
+          id="message"
+          value={draft.text}
+          onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
+          placeholder="מדביקים כאן הודעה, או בוחרים תמונה או PDF"
+          disabled={busy}
+          className="card block h-48 w-full resize-none text-base placeholder:text-muted"
+        />
+
+        <div className="my-3 grid grid-cols-3 gap-2">
+          {PICKERS.map(({ label, icon, accept, camera }) => (
+            <label
+              key={label}
+              className="card flex cursor-pointer flex-col items-center gap-1 font-medium has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            >
+              <span className="text-accent">
+                <Icon name={icon} size={26} />
+              </span>
+              {label}
+              <input
+                type="file"
+                accept={accept}
+                multiple={!camera}
+                {...(camera ? { capture: "environment" as const } : {})}
+                disabled={busy}
+                onChange={addFiles}
+                className="sr-only"
+              />
+            </label>
+          ))}
+        </div>
+
+        {draft.files.length > 0 && (
+          <ul className="mb-3 space-y-1.5" aria-label="קבצים שצורפו">
+            {draft.files.map((file, index) => (
+              <li key={`${file.name}-${file.lastModified}-${index}`} className="card flex items-center gap-2 py-1.5">
+                <span dir="auto" className="min-w-0 flex-1 truncate">
+                  {file.name}
+                </span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={`הסרת ${file.name}`}
+                  onClick={() => onDraftChange({ ...draft, files: draft.files.filter((f) => f !== file) })}
+                  className="-me-2 p-2 text-muted"
+                >
+                  <Icon name="close" size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <button type="button" className="btn" disabled={busy || isEmpty} onClick={() => void submit()}>
+          {busy ? "רגע, קורא…" : "תסדר לי"}
+        </button>
+        {busy && (
+          <button
+            type="button"
+            className="mt-1 w-full py-2 font-medium text-accent"
+            onClick={() => request.current?.abort()}
+          >
+            ביטול
+          </button>
+        )}
+        {problem && <Alert {...problem} />}
+
+        {bundles.length > 0 && (
+          <section aria-labelledby="previous">
+            <h2 id="previous" className="mt-5 mb-2 font-bold">
+              סידורים קודמים
+            </h2>
+            <ul className="space-y-2.5">
+              {bundles.map((bundle) => (
+                <li key={bundle.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenBundle(bundle.id)}
+                    className="card flex w-full items-center justify-between gap-3 text-start"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-base font-bold">{bundle.title}</span>
+                      <span className="block text-sm text-muted">{bundleCaption(bundle, new Date())}</span>
+                    </span>
+                    <span className="shrink-0 text-sm text-muted">{tasksLeftLabel(bundle)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="mt-4 text-sm text-muted">
+          באנדרואיד, אחרי הוספה למסך הבית, אפשר גם לשתף לכאן ישר מוואטסאפ.
+        </p>
+      </div>
+    </Page>
+  );
+}

@@ -1,0 +1,147 @@
+import {
+  isConfigReady,
+  loadConfig,
+  loadExternalChatFavorite,
+  saveConfig,
+  saveExternalChatFavorite,
+  type AgentConfig,
+  type ExternalChatProviderId,
+} from "modeldispatcher-browser-agent";
+import { useState } from "react";
+import { readReply } from "../adapters/dispatcherExtractor";
+import { chatQuestion } from "../adapters/extractionPrompt";
+import type { ExtractedBundle, SavedBundle } from "../domain/models";
+import type { CalendarFilePort, CalendarLinkPort } from "../ports/calendarExportPort";
+import type { ExtractionInput, ExtractorPort } from "../ports/extractorPort";
+import type { StoragePort } from "../ports/storagePort";
+import { Alert } from "./components/Alert";
+import { ChatScreen } from "./components/ChatScreen";
+import { HomeScreen } from "./components/HomeScreen";
+import { ResultScreen } from "./components/ResultScreen";
+import { SettingsScreen } from "./components/SettingsScreen";
+import { SetupScreen } from "./components/SetupScreen";
+import { useScreens } from "./screens";
+
+const EMPTY_DRAFT: ExtractionInput = { text: "", files: [] };
+const NOTHING_FOUND = "לא מצאתי כאן אירועים או משימות.";
+
+export interface AppProps {
+  readonly extractor: ExtractorPort;
+  readonly storage: StoragePort;
+  readonly calendarLink: CalendarLinkPort;
+  readonly calendarFile: CalendarFilePort;
+  /** What Android shared into the app, if that is how it was opened. */
+  readonly initialDraft?: ExtractionInput;
+}
+
+export function App({ extractor, storage, calendarLink, calendarFile, initialDraft = EMPTY_DRAFT }: AppProps) {
+  const { screen, open, goHome } = useScreens();
+  const [draft, setDraft] = useState(initialDraft);
+  const [bundles, setBundles] = useState(() => storage.list());
+  const [storageFailed, setStorageFailed] = useState(false);
+  const [config, setConfig] = useState(loadConfig);
+  const [favorite, setFavorite] = useState(loadExternalChatFavorite);
+
+  function saveBundle(bundle: SavedBundle): void {
+    setBundles((now) =>
+      now.some((b) => b.id === bundle.id) ? now.map((b) => (b.id === bundle.id ? bundle : b)) : [bundle, ...now],
+    );
+    try {
+      storage.save(bundle);
+      setStorageFailed(false);
+    } catch (error) {
+      console.error(error); // full or blocked storage: the result is still on screen
+      setStorageFailed(true);
+    }
+  }
+
+  /** Show what was found, or say that nothing was. */
+  function showResult(found: ExtractedBundle, unreadPages: number): string | undefined {
+    if (found.events.length + found.tasks.length === 0) return NOTHING_FOUND;
+    const bundle = { ...found, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+    saveBundle(bundle);
+    setDraft(EMPTY_DRAFT);
+    open({ name: "result", bundleId: bundle.id, unreadPages });
+    return undefined;
+  }
+
+  async function submit(input: ExtractionInput, signal: AbortSignal): Promise<string | undefined> {
+    // The stored config leaves out keys still being typed; the one on screen doesn't.
+    if (isConfigReady(loadConfig())) {
+      const { bundle, unreadPages } = await extractor.extract(input, new Date(), signal);
+      return showResult(bundle, unreadPages);
+    }
+    if (favorite) {
+      const question = chatQuestion(input.text, input.files.length, new Date());
+      open({ name: "chat", question, fileNames: input.files.map((file) => file.name) });
+    } else {
+      open({ name: "setup" });
+    }
+    return undefined;
+  }
+
+  function changeConfig(next: AgentConfig): void {
+    setConfig(next);
+    saveConfig(next);
+  }
+
+  function changeFavorite(next: ExternalChatProviderId | null): void {
+    setFavorite(next);
+    saveExternalChatFavorite(next);
+  }
+
+  const openBundle = screen.name === "result" ? bundles.find((b) => b.id === screen.bundleId) : undefined;
+  const openSettings = (): void => open({ name: "settings" });
+
+  return (
+    <>
+      {storageFailed && <Alert text="לא הצלחתי לשמור בטלפון. אחרי סגירת האפליקציה הסידור הזה יימחק." />}
+      {screen.name === "setup" ? (
+        <SetupScreen
+          onUseKey={openSettings}
+          onUseChat={(chat) => {
+            changeFavorite(chat);
+            goHome();
+          }}
+          onBack={goHome}
+        />
+      ) : screen.name === "settings" ? (
+        <SettingsScreen
+          config={config}
+          favorite={favorite}
+          onConfigChange={changeConfig}
+          onFavoriteChange={changeFavorite}
+          onDone={goHome}
+        />
+      ) : screen.name === "chat" && favorite ? (
+        <ChatScreen
+          favorite={favorite}
+          question={screen.question}
+          fileNames={screen.fileNames}
+          onReply={(reply) => showResult(readReply(reply), 0)}
+          onChangeChat={openSettings}
+          onBack={goHome}
+        />
+      ) : screen.name === "result" && openBundle ? (
+        <ResultScreen
+          key={openBundle.id}
+          bundle={openBundle}
+          unreadPages={screen.unreadPages}
+          calendarLink={calendarLink}
+          calendarFile={calendarFile}
+          onChange={saveBundle}
+          onBack={goHome}
+        />
+      ) : (
+        <HomeScreen
+          draft={draft}
+          onDraftChange={setDraft}
+          bundles={bundles}
+          onSubmit={submit}
+          onOpenBundle={(bundleId) => open({ name: "result", bundleId, unreadPages: 0 })}
+          onOpenSettings={openSettings}
+        />
+      )}
+    </>
+  );
+}
