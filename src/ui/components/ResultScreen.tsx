@@ -3,7 +3,10 @@ import { checklistMessage, shareText, type ShareOutcome } from "../../adapters/w
 import type { CalendarEventItem, SavedBundle } from "../../domain/models";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
 import { downloadText } from "../download";
-import { EventCard } from "./EventCard";
+import type { CalendarAccount } from "../useCalendarAccount";
+import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
+import { AccountActions } from "./AccountActions";
+import { EventCard, LinkActions } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { Page } from "./Page";
 import { TaskList } from "./TaskList";
@@ -22,23 +25,37 @@ export interface ResultScreenProps {
   readonly unreadPages: number;
   readonly calendarLink: CalendarLinkPort;
   readonly calendarFile: CalendarFilePort;
-  readonly onChange: (bundle: SavedBundle) => void;
+  /** `null` where connecting a calendar isn't offered. */
+  readonly calendarAccount: CalendarAccount | null;
+  readonly onUpdate: UpdateBundle;
   readonly onBack: () => void;
 }
 
-export function ResultScreen({ bundle, unreadPages, calendarLink, calendarFile, onChange, onBack }: ResultScreenProps) {
+export function ResultScreen({
+  bundle,
+  unreadPages,
+  calendarLink,
+  calendarFile,
+  calendarAccount,
+  onUpdate,
+  onBack,
+}: ResultScreenProps) {
   const { events, tasks } = bundle;
   const [tab, setTab] = useState<Tab>(events.length > 0 ? "events" : "tasks");
   const [editedId, setEditedId] = useState<string | null>(null);
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome>("shared");
+  const adds = useCalendarAdds(bundle, calendarAccount, onUpdate);
 
   function replaceEvent(id: string, next: CalendarEventItem | null): void {
-    onChange({ ...bundle, events: events.flatMap((e) => (e.id === id ? (next ?? []) : e)) });
+    onUpdate((now) => ({ ...now, events: now.events.flatMap((e) => (e.id === id ? (next ?? []) : e)) }));
     setEditedId(null);
   }
 
   function toggleTask(id: string): void {
-    onChange({ ...bundle, tasks: tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)) });
+    onUpdate((now) => ({
+      ...now,
+      tasks: now.tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
+    }));
   }
 
   function download(): void {
@@ -46,7 +63,23 @@ export function ResultScreen({ bundle, unreadPages, calendarLink, calendarFile, 
     downloadText(`${bundle.title}.${extension}`, mimeType, calendarFile.fileFor(events, bundle.id, new Date()));
   }
 
-  const eventsFooter = (
+  const missing = adds ? events.filter((event) => adds.stateOf(event) !== "added") : [];
+  const accountFooter = adds && (
+    <>
+      <button
+        type="button"
+        className="btn"
+        disabled={adds.isBusy || missing.length === 0}
+        onClick={() => void adds.add(missing)}
+      >
+        {adds.isBusy ? "רגע, מוסיף…" : missing.length === 0 ? "הכול ביומן" : "הוסף הכול ליומן"}
+      </button>
+      <button type="button" className="mt-1 w-full py-2 text-sm font-medium text-accent" onClick={download}>
+        או הורדה כקובץ (<bdi>.ics</bdi>)
+      </button>
+    </>
+  );
+  const fileFooter = (
     <>
       <button type="button" className="btn" onClick={download}>
         הורד הכול כקובץ (<bdi>.ics</bdi>)
@@ -72,7 +105,7 @@ export function ResultScreen({ bundle, unreadPages, calendarLink, calendarFile, 
       </p>
     </>
   );
-  const footer = tab === "events" ? events.length > 0 && eventsFooter : tasks.length > 0 && tasksFooter;
+  const footer = tab === "events" ? events.length > 0 && (accountFooter ?? fileFooter) : tasks.length > 0 && tasksFooter;
 
   const notes = [
     bundle.skipped > 0 &&
@@ -122,7 +155,13 @@ export function ResultScreen({ bundle, unreadPages, calendarLink, calendarFile, 
                 onRemove={() => replaceEvent(event.id, null)}
               />
             ) : (
-              <EventCard key={event.id} event={event} calendar={calendarLink} onEdit={() => setEditedId(event.id)} />
+              <EventCard key={event.id} event={event} onEdit={() => setEditedId(event.id)}>
+                {adds ? (
+                  <AccountActions event={event} adds={adds} />
+                ) : (
+                  <LinkActions event={event} calendar={calendarLink} />
+                )}
+              </EventCard>
             ),
           )}
         {tab === "events" && events.length === 0 && <p className="py-8 text-center text-muted">אין כאן אירועים</p>}

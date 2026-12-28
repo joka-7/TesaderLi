@@ -39,7 +39,35 @@ describe("localStorageRepo", () => {
     ["{}", 0],
     [JSON.stringify([null, { id: 1 }, saved("a")]), 1],
   ])("reads %s without failing", (raw, count) => {
-    const storage = { getItem: () => raw, setItem: () => undefined };
+    const storage = { getItem: () => raw, setItem: () => undefined, removeItem: () => undefined };
     expect(localStorageRepo(storage).list()).toHaveLength(count);
+  });
+});
+
+describe("the calendar connection", () => {
+  const calendars = [
+    { id: "me", name: "שלי", isPrimary: true },
+    { id: "f", name: "משפחה", isPrimary: false },
+  ];
+
+  it("is remembered until it is forgotten", () => {
+    const repo = localStorageRepo(memoryStorage());
+    expect(repo.loadConnection()).toBeNull();
+    repo.saveConnection({ calendars, lastCalendarId: "f" });
+    expect(repo.loadConnection()).toEqual({ calendars, lastCalendarId: "f" });
+    repo.saveConnection(null);
+    expect(repo.loadConnection()).toBeNull();
+  });
+
+  it.each([
+    ["{broken", null],
+    ["7", null],
+    [JSON.stringify({ calendars: [{ id: 1 }], lastCalendarId: "f" }), null],
+    [JSON.stringify({ calendars: [null], lastCalendarId: "f" }), null],
+    [JSON.stringify({ calendars: [], lastCalendarId: "f" }), null],
+    [JSON.stringify({ calendars, lastCalendarId: "gone" }), { calendars, lastCalendarId: "me" }],
+  ])("reads %s without failing", (raw, expected) => {
+    const storage = { getItem: () => raw, setItem: () => undefined, removeItem: () => undefined };
+    expect(localStorageRepo(storage).loadConnection()).toEqual(expected);
   });
 });

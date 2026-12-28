@@ -48,4 +48,14 @@ export interface SavedBundle extends ExtractedBundle {
   readonly id: string;
   /** ISO instant. */
   readonly createdAt: string;
+  /** What was put straight into a connected calendar. */
+  readonly added?: readonly AddedEvent[];
+}
+
+/** One event as it was when it went into one calendar. */
+export interface AddedEvent {
+  readonly eventId: string;
+  readonly calendarId: string;
+  /** Fingerprint of the event's content at that moment. */
+  readonly content: string;
 }

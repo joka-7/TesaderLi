@@ -1,5 +1,7 @@
 import type { AgentConfig, ExternalChatProviderId } from "modeldispatcher-browser-agent";
 import { ModelPicker } from "modeldispatcher-react-ui";
+import type { CalendarAccount } from "../useCalendarAccount";
+import { CalendarSettings } from "./CalendarSettings";
 import { Page } from "./Page";
 
 export interface SettingsScreenProps {
@@ -7,13 +9,15 @@ export interface SettingsScreenProps {
   readonly favorite: ExternalChatProviderId | null;
   readonly onConfigChange: (config: AgentConfig) => void;
   readonly onFavoriteChange: (favorite: ExternalChatProviderId | null) => void;
+  /** `null` leaves the calendar connection out altogether. */
+  readonly calendarAccount: CalendarAccount | null;
   readonly onDone: () => void;
 }
 
-export function SettingsScreen({ config, favorite, onConfigChange, onFavoriteChange, onDone }: SettingsScreenProps) {
+export function SettingsScreen({ config, favorite, onConfigChange, onFavoriteChange, calendarAccount, onDone }: SettingsScreenProps) {
   return (
     <Page
-      title="הגדרות AI"
+      title={calendarAccount ? "הגדרות" : "הגדרות AI"}
       onBack={onDone}
       footer={
         <button type="button" className="btn" onClick={onDone}>
@@ -32,6 +36,7 @@ export function SettingsScreen({ config, favorite, onConfigChange, onFavoriteCha
           onExternalChatFavoriteChange={onFavoriteChange}
           locale="he"
         />
+        {calendarAccount && <CalendarSettings account={calendarAccount} />}
       </div>
     </Page>
   );

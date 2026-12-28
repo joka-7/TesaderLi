@@ -8,7 +8,7 @@ function normalize(text: string): string {
 }
 
 /** FNV-1a, 32 bit: short, stable across runs and devices, and not meant to be secret. */
-function hash(text: string): string {
+export function hash(text: string): string {
   let value = 0x811c9dc5;
   for (const char of text) {
     value ^= char.codePointAt(0) ?? 0;

@@ -64,7 +64,7 @@ export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBund
     <Page
       title="תסדר לי"
       action={
-        <button type="button" onClick={onOpenSettings} aria-label="הגדרות AI" className="-me-2 p-2">
+        <button type="button" onClick={onOpenSettings} aria-label="הגדרות" className="-me-2 p-2">
           <Icon name="settings" />
         </button>
       }
@@ -165,7 +165,10 @@ export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBund
           </section>
         )}
         <p className="mt-4 text-sm text-muted">
-          באנדרואיד, אחרי הוספה למסך הבית, אפשר גם לשתף לכאן ישר מוואטסאפ.
+          באנדרואיד, אחרי הוספה למסך הבית, אפשר גם לשתף לכאן ישר מוואטסאפ.{" "}
+          <a href="/privacy.html" className="font-medium whitespace-nowrap text-accent">
+            פרטיות
+          </a>
         </p>
       </div>
     </Page>

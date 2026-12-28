@@ -7,10 +7,11 @@ import {
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { readReply } from "../adapters/dispatcherExtractor";
 import { chatQuestion } from "../adapters/extractionPrompt";
 import type { ExtractedBundle, SavedBundle } from "../domain/models";
+import type { CalendarAccountPort } from "../ports/calendarAccountPort";
 import type { CalendarFilePort, CalendarLinkPort } from "../ports/calendarExportPort";
 import type { ExtractionInput, ExtractorPort } from "../ports/extractorPort";
 import type { StoragePort } from "../ports/storagePort";
@@ -21,6 +22,7 @@ import { ResultScreen } from "./components/ResultScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SetupScreen } from "./components/SetupScreen";
 import { useScreens } from "./screens";
+import { useCalendarAccount } from "./useCalendarAccount";
 
 const EMPTY_DRAFT: ExtractionInput = { text: "", files: [] };
 const NOTHING_FOUND = "לא מצאתי כאן אירועים או משימות.";
@@ -30,22 +32,36 @@ export interface AppProps {
   readonly storage: StoragePort;
   readonly calendarLink: CalendarLinkPort;
   readonly calendarFile: CalendarFilePort;
+  /** `null` when this copy of the app was built without a Google client id. */
+  readonly calendarAccount: CalendarAccountPort | null;
   /** What Android shared into the app, if that is how it was opened. */
   readonly initialDraft?: ExtractionInput;
 }
 
-export function App({ extractor, storage, calendarLink, calendarFile, initialDraft = EMPTY_DRAFT }: AppProps) {
+export function App({
+  extractor,
+  storage,
+  calendarLink,
+  calendarFile,
+  calendarAccount: calendarPort,
+  initialDraft = EMPTY_DRAFT,
+}: AppProps) {
   const { screen, open, goHome } = useScreens();
   const [draft, setDraft] = useState(initialDraft);
   const [bundles, setBundles] = useState(() => storage.list());
+  /** The newest bundles, for work that finishes after the render that started it. */
+  const latestBundles = useRef(bundles);
   const [storageFailed, setStorageFailed] = useState(false);
   const [config, setConfig] = useState(loadConfig);
   const [favorite, setFavorite] = useState(loadExternalChatFavorite);
+  const calendarAccount = useCalendarAccount(calendarPort, storage);
 
   function saveBundle(bundle: SavedBundle): void {
-    setBundles((now) =>
-      now.some((b) => b.id === bundle.id) ? now.map((b) => (b.id === bundle.id ? bundle : b)) : [bundle, ...now],
-    );
+    const now = latestBundles.current;
+    latestBundles.current = now.some((b) => b.id === bundle.id)
+      ? now.map((b) => (b.id === bundle.id ? bundle : b))
+      : [bundle, ...now];
+    setBundles(latestBundles.current);
     try {
       storage.save(bundle);
       setStorageFailed(false);
@@ -53,6 +69,11 @@ export function App({ extractor, storage, calendarLink, calendarFile, initialDra
       console.error(error); // full or blocked storage: the result is still on screen
       setStorageFailed(true);
     }
+  }
+
+  function updateBundle(id: string, change: (bundle: SavedBundle) => SavedBundle): void {
+    const bundle = latestBundles.current.find((b) => b.id === id);
+    if (bundle) saveBundle(change(bundle));
   }
 
   /** Show what was found, or say that nothing was. */
@@ -111,6 +132,7 @@ export function App({ extractor, storage, calendarLink, calendarFile, initialDra
           favorite={favorite}
           onConfigChange={changeConfig}
           onFavoriteChange={changeFavorite}
+          calendarAccount={calendarAccount}
           onDone={goHome}
         />
       ) : screen.name === "chat" && favorite ? (
@@ -129,7 +151,8 @@ export function App({ extractor, storage, calendarLink, calendarFile, initialDra
           unreadPages={screen.unreadPages}
           calendarLink={calendarLink}
           calendarFile={calendarFile}
-          onChange={saveBundle}
+          calendarAccount={calendarAccount}
+          onUpdate={(change) => updateBundle(openBundle.id, change)}
           onBack={goHome}
         />
       ) : (
