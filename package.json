@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/heebo": "^6.0.0",
+    "@joka-07/drive-sync": "^0.3.0",
     "modeldispatcher-browser-agent": "^0.7.5",
     "modeldispatcher-react-ui": "^0.7.5",
     "pdfjs-dist": "^6.5.438",

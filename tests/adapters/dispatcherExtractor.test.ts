@@ -12,6 +12,7 @@ import { ExtractionError } from "../../src/ports/extractorPort";
 import { NOW, REPLY } from "../fixtures";
 import { memoryStorage } from "../memoryStorage";
 
+const AT = { now: NOW, children: [] };
 const image = { mimeType: "image/jpeg", data: "QUJD" };
 const live = () => new AbortController().signal;
 
@@ -27,7 +28,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("dispatcherExtractor", () => {
   it("sends the message and its pictures, and reads the answer", async () => {
     const { ask, extractor } = extractorWith(async () => REPLY);
-    const { bundle, unreadPages } = await extractor.extract({ text: "שלום", files: [] }, NOW, live());
+    const { bundle, unreadPages } = await extractor.extract({ text: "שלום", files: [] }, AT, live());
 
     expect(bundle.events[1]).toMatchObject({ title: "מבחן בחשבון", startDate: "2027-01-03" });
     expect(unreadPages).toBe(2);
@@ -47,12 +48,12 @@ describe("dispatcherExtractor", () => {
     ],
   ])("explains %s", async (_, error, expected) => {
     const { extractor } = extractorWith(() => Promise.reject(error));
-    await expect(extractor.extract({ text: "א", files: [] }, NOW, live())).rejects.toMatchObject(expected);
+    await expect(extractor.extract({ text: "א", files: [] }, AT, live())).rejects.toMatchObject(expected);
   });
 
   it("passes on an error it doesn't know", async () => {
     const { extractor } = extractorWith(() => Promise.reject(new TypeError("bug")));
-    await expect(extractor.extract({ text: "א", files: [] }, NOW, live())).rejects.toThrow(TypeError);
+    await expect(extractor.extract({ text: "א", files: [] }, AT, live())).rejects.toThrow(TypeError);
   });
 
   it("reports a cancelled request as cancelled, not failed", async () => {
@@ -61,7 +62,7 @@ describe("dispatcherExtractor", () => {
       controller.abort();
       return Promise.reject(new AllProvidersExhaustedError([]));
     });
-    await expect(extractor.extract({ text: "א", files: [] }, NOW, controller.signal)).rejects.toMatchObject({
+    await expect(extractor.extract({ text: "א", files: [] }, AT, controller.signal)).rejects.toMatchObject({
       name: "AbortError",
     });
   });
@@ -72,7 +73,7 @@ describe("dispatcherExtractor", () => {
       options?.onModelReplaced?.({ provider: "gemini", from: "old", to: "new" });
       return REPLY;
     });
-    await extractor.extract({ text: "", files: [] }, NOW, live());
+    await extractor.extract({ text: "", files: [] }, AT, live());
     expect(loadConfig().providers[0]?.model).toBe("new");
   });
 });
@@ -86,16 +87,22 @@ describe("readReply", () => {
 
 describe("the prompt", () => {
   it("states today and the coming dates in Israel time", () => {
-    const text = instructions(new Date("2026-12-28T22:30:00Z"));
+    const text = instructions({ now: new Date("2026-12-28T22:30:00Z"), children: [] });
     expect(text).toContain("Now: Tuesday 2026-12-29 00:30");
     expect(text).toContain("Wed 2026-12-30");
     expect(text).toContain("Sun 2027-01-03");
   });
 
+  it("asks whom an item is for only when there are children, and names them", () => {
+    expect(instructions({ now: NOW, children: ["נועה", "איתי"] })).toContain('["נועה","איתי"]');
+    expect(instructions({ now: NOW, children: ["נועה"] })).toContain('"child"');
+    expect(instructions(AT)).not.toContain('"child"');
+  });
+
   it("holds the message and mentions files the user has to attach", () => {
-    expect(chatQuestion("מבחן מחר", 0, NOW)).toContain('"""\nמבחן מחר\n"""');
-    expect(chatQuestion("מבחן מחר", 0, NOW)).not.toContain("attached");
-    expect(chatQuestion("", 1, NOW)).toContain("attached file too");
-    expect(chatQuestion("", 2, NOW)).toContain("attached files too");
+    expect(chatQuestion("מבחן מחר", 0, AT)).toContain('"""\nמבחן מחר\n"""');
+    expect(chatQuestion("מבחן מחר", 0, AT)).not.toContain("attached");
+    expect(chatQuestion("", 1, AT)).toContain("attached file too");
+    expect(chatQuestion("", 2, AT)).toContain("attached files too");
   });
 });

@@ -3,6 +3,8 @@ import { Icon } from "./Icon";
 
 export interface PageProps {
   readonly title: string;
+  /** A picture beside the title. */
+  readonly logo?: string;
   readonly onBack?: () => void;
   /** Beside the title, at the far end of the bar. */
   readonly action?: ReactNode;
@@ -11,7 +13,7 @@ export interface PageProps {
   readonly children: ReactNode;
 }
 
-export function Page({ title, onBack, action, footer, children }: PageProps) {
+export function Page({ title, logo, onBack, action, footer, children }: PageProps) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
       <header className="flex min-h-[62px] items-center gap-1 bg-bar px-4 pt-[env(safe-area-inset-top)] text-white">
@@ -20,6 +22,7 @@ export function Page({ title, onBack, action, footer, children }: PageProps) {
             <Icon name="back" />
           </button>
         )}
+        {logo && <img src={logo} alt="" width={40} height={40} className="me-2 rounded-lg" />}
         <h1 className="flex-1 text-xl font-bold">{title}</h1>
         {action}
       </header>

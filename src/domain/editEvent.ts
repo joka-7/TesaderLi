@@ -11,6 +11,7 @@ export interface EventEdit {
   readonly endTime: string;
   readonly location: string;
   readonly notes: string;
+  readonly childId: string;
 }
 
 /**
@@ -40,5 +41,6 @@ export function editEvent(event: CalendarEventItem, edit: EventEdit, defaults: R
     ...(isAllDay ? {} : { startTime: edit.startTime, ...(edit.endTime ? { endTime: edit.endTime } : {}) }),
     ...(location ? { location } : {}),
     ...(notes ? { notes } : {}),
+    ...(edit.childId ? { childId: edit.childId } : {}),
   };
 }

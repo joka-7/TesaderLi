@@ -15,10 +15,22 @@
   --note: #fdf3d9;
   --alert: #fdeaea;
   --alert-ink: #9b1c1c;
+  --note-line: #efd893;
+  --tag-0: #dff0e6;
+  --tag-0-ink: #1d5c3a;
+  --tag-1: #e6e3f7;
+  --tag-1-ink: #43359b;
+  --tag-2: #fbe3d6;
+  --tag-2-ink: #8a3d12;
+  --tag-3: #d9ecf7;
+  --tag-3-ink: #0f5478;
+  --tag-4: #f8dfec;
+  --tag-4-ink: #8a1f5a;
 }
 
+/* The same colours twice: for a phone set to dark, unless light was chosen here, and for dark chosen here. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --page: #0d1826;
     --card: #16263a;
     --ink: #e8eff6;
@@ -30,7 +42,48 @@
     --note: #3a3218;
     --alert: #431d20;
     --alert-ink: #ffc9c9;
+    --note-line: #5c4f22;
+    --tag-0: #1e4a33;
+    --tag-0-ink: #c5ecd5;
+    --tag-1: #3a3270;
+    --tag-1-ink: #dcd7ff;
+    --tag-2: #5c3118;
+    --tag-2-ink: #ffd9c2;
+    --tag-3: #174a66;
+    --tag-3-ink: #c9e9fb;
+    --tag-4: #5c1f42;
+    --tag-4-ink: #ffd0e6;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d1826;
+  --card: #16263a;
+  --ink: #e8eff6;
+  --muted: #a3b4c6;
+  --line: #2b3f57;
+  --box: #7388a0;
+  --bar: #0a1420;
+  --accent: #62c3e6;
+  --note: #3a3218;
+  --alert: #431d20;
+  --alert-ink: #ffc9c9;
+  --note-line: #5c4f22;
+  --tag-0: #1e4a33;
+  --tag-0-ink: #c5ecd5;
+  --tag-1: #3a3270;
+  --tag-1-ink: #dcd7ff;
+  --tag-2: #5c3118;
+  --tag-2-ink: #ffd9c2;
+  --tag-3: #174a66;
+  --tag-3-ink: #c9e9fb;
+  --tag-4: #5c1f42;
+  --tag-4-ink: #ffd0e6;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -44,6 +97,7 @@
   --color-bar: var(--bar);
   --color-accent: var(--accent);
   --color-note: var(--note);
+  --color-note-line: var(--note-line);
   --color-alert: var(--alert);
   --color-alert-ink: var(--alert-ink);
   /* The filled button stays dark enough for white text in both themes. */
@@ -120,6 +174,42 @@
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
+}
+
+/* A child's name. */
+.tag {
+  display: inline-block;
+  flex: none;
+  max-width: 8rem;
+  overflow: hidden;
+  padding: 0.1rem 0.6rem;
+  border-radius: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.tag-0 {
+  background: var(--tag-0);
+  color: var(--tag-0-ink);
+}
+.tag-1 {
+  background: var(--tag-1);
+  color: var(--tag-1-ink);
+}
+.tag-2 {
+  background: var(--tag-2);
+  color: var(--tag-2-ink);
+}
+.tag-3 {
+  background: var(--tag-3);
+  color: var(--tag-3-ink);
+}
+.tag-4 {
+  background: var(--tag-4);
+  color: var(--tag-4-ink);
 }
 
 /* The checklist's box. */

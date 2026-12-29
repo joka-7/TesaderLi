@@ -1,9 +1,9 @@
 /** Removes items the AI returned twice for the same input. */
 
-import type { CalendarEventItem, ChecklistTaskItem, ExtractedBundle } from "./models";
+import type { CalendarEventItem, ChecklistTaskItem, ContactItem, ExtractedBundle } from "./models";
 
 /** Letters and digits only, so punctuation, spacing and emoji don't make two titles differ. */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
@@ -18,15 +18,18 @@ export function hash(text: string): string {
 }
 
 export function eventSignature(event: CalendarEventItem): string {
-  return hash(["event", normalize(event.title), event.startDate, event.startTime ?? ""].join("|"));
+  return hash(["event", normalize(event.title), event.startDate, event.startTime ?? "", event.childId ?? ""].join("|"));
 }
 
 export function taskSignature(task: ChecklistTaskItem): string {
-  return hash(["task", normalize(task.title), task.category, task.dueDate ?? "", task.eventId ?? ""].join("|"));
+  const { title, category, dueDate = "", eventId = "", childId = "" } = task;
+  return hash(["task", normalize(title), category, dueDate, eventId, childId].join("|"));
 }
 
+const contactKey = ({ name, phone }: ContactItem): string => phone ?? normalize(name);
+
 /** Keep the first of each signature; tasks tied to a dropped event move to the one kept. */
-export function deduplicate(bundle: ExtractedBundle): ExtractedBundle {
+export function deduplicate<T extends ExtractedBundle>(bundle: T): T {
   const keptEvents = new Map<string, CalendarEventItem>();
   const survivorOf = new Map<string, string>();
   for (const event of bundle.events) {
@@ -43,5 +46,9 @@ export function deduplicate(bundle: ExtractedBundle): ExtractedBundle {
     const signature = taskSignature(moved);
     if (!keptTasks.has(signature)) keptTasks.set(signature, moved);
   }
-  return { ...bundle, events: [...keptEvents.values()], tasks: [...keptTasks.values()] };
+
+  const contacts = bundle.contacts.filter(
+    (contact, index) => bundle.contacts.findIndex((c) => contactKey(c) === contactKey(contact)) === index,
+  );
+  return { ...bundle, events: [...keptEvents.values()], tasks: [...keptTasks.values()], contacts };
 }

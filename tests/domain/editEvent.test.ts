@@ -14,6 +14,7 @@ const edit = (change: Partial<EventEdit> = {}): EventEdit => ({
   endTime: "",
   location: "",
   notes: "",
+  childId: "",
   ...change,
 });
 

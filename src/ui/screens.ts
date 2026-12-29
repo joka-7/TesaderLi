@@ -5,10 +5,16 @@ import { useEffect, useState } from "react";
 export type Screen =
   | { readonly name: "home" }
   | { readonly name: "setup" }
-  | { readonly name: "settings" }
+  | { readonly name: "settings"; /** Opened to choose the AI. */ readonly isForAi?: boolean }
   /** Holds the question itself: a phone may drop this page while the chat app is open. */
   | { readonly name: "chat"; readonly question: string; readonly fileNames: readonly string[] }
-  | { readonly name: "result"; readonly bundleId: string; readonly unreadPages: number };
+  | {
+      readonly name: "result";
+      readonly bundleId: string;
+      readonly unreadPages: number;
+      /** The event or task to bring into view. */
+      readonly itemId?: string;
+    };
 
 const HOME: Screen = { name: "home" };
 

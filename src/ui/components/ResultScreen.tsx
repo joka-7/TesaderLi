@@ -1,18 +1,31 @@
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { eventMessage, whatsappTextLink } from "../../adapters/messageLinks";
+import { shoppingMessage } from "../../adapters/shoppingMessage";
 import { checklistMessage, shareText, type ShareOutcome } from "../../adapters/whatsappShare";
-import type { CalendarEventItem, SavedBundle } from "../../domain/models";
+import type {
+  CalendarEventItem,
+  ChecklistTaskItem,
+  Child,
+  EventChange,
+  SavedBundle,
+  ShoppingItem,
+} from "../../domain/models";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
+import { taskEvent } from "../../domain/taskEvent";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
 import { handOver, opensFiles } from "../handOver";
 import type { CalendarAccount } from "../useCalendarAccount";
 import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
 import { AccountActions } from "./AccountActions";
+import { ChangeNotice } from "./ChangeNotice";
+import { ContactList } from "./ContactList";
 import { AddActions, EventCard } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { Page } from "./Page";
+import { ShoppingList } from "./ShoppingList";
 import { TaskList } from "./TaskList";
 
-type Tab = "events" | "tasks";
+type Tab = "events" | "tasks" | "shopping" | "contacts";
 
 const SHARE_NOTES: Readonly<Record<ShareOutcome, string>> = {
   shared: "נשלח רק מה שעוד לא סומן",
@@ -23,31 +36,56 @@ const SHARE_NOTES: Readonly<Record<ShareOutcome, string>> = {
 
 export interface ResultScreenProps {
   readonly bundle: SavedBundle;
+  /** The event or task to bring into view. */
+  readonly itemId?: string | undefined;
   readonly unreadPages: number;
+  readonly family: readonly Child[];
   readonly reminderDefaults: ReminderDefaults;
   readonly calendarLink: CalendarLinkPort;
   readonly calendarFile: CalendarFilePort;
   /** `null` where connecting a calendar isn't offered. */
   readonly calendarAccount: CalendarAccount | null;
   readonly onUpdate: UpdateBundle;
+  readonly onShoppingChange: (item: ShoppingItem) => void;
+  /** The saved event that a change here is about, while it exists. */
+  readonly savedEventOf: (change: EventChange) => CalendarEventItem | undefined;
+  readonly onTakeChange: (change: EventChange) => void;
+  readonly onKeepBoth: (change: EventChange) => void;
+  readonly onOpen: (bundleId: string, itemId: string) => void;
   readonly onBack: () => void;
 }
 
 export function ResultScreen({
   bundle,
+  itemId,
   unreadPages,
+  family,
   reminderDefaults,
   calendarLink,
   calendarFile,
   calendarAccount,
   onUpdate,
+  onShoppingChange,
+  savedEventOf,
+  onTakeChange,
+  onKeepBoth,
+  onOpen,
   onBack,
 }: ResultScreenProps) {
-  const { events, tasks } = bundle;
-  const [tab, setTab] = useState<Tab>(events.length > 0 ? "events" : "tasks");
+  const { events, tasks, shopping, contacts, changes = [] } = bundle;
+  const [tab, setTab] = useState<Tab>(() => {
+    if (tasks.some(({ id }) => id === itemId)) return "tasks";
+    if (events.length > 0 || changes.length > 0) return "events";
+    if (tasks.length > 0) return "tasks";
+    return shopping.length > 0 ? "shopping" : "contacts";
+  });
   const [editedId, setEditedId] = useState<string | null>(null);
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome>("shared");
   const adds = useCalendarAdds(bundle, calendarAccount, onUpdate);
+
+  useEffect(() => {
+    if (itemId) document.getElementById(`item-${itemId}`)?.scrollIntoView({ block: "center" });
+  }, [itemId]);
 
   function changeEvent(id: string, change: (event: CalendarEventItem) => CalendarEventItem | null): void {
     onUpdate((now) => ({ ...now, events: now.events.flatMap((e) => (e.id === id ? (change(e) ?? []) : e)) }));
@@ -58,16 +96,42 @@ export function ResultScreen({
     setEditedId(null);
   }
 
-  function toggleTask(id: string): void {
+  function changeTask(task: ChecklistTaskItem): void {
+    onUpdate((now) => ({ ...now, tasks: now.tasks.map((t) => (t.id === task.id ? task : t)) }));
+  }
+
+  const isTagged = ({ childId }: CalendarEventItem | ChecklistTaskItem) => family.some(({ id }) => id === childId);
+
+  /** One tap for a whole message, which is usually about one child. */
+  function tagTheRest({ id: childId }: Child): void {
     onUpdate((now) => ({
       ...now,
-      tasks: now.tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
+      events: now.events.map((e) => (isTagged(e) ? e : { ...e, childId })),
+      tasks: now.tasks.map((t) => (isTagged(t) ? t : { ...t, childId })),
     }));
   }
 
   function addByFile(chosen: readonly CalendarEventItem[], name: string): void {
     const { extension, mimeType } = calendarFile;
     handOver(`${name}.${extension}`, mimeType, calendarFile.fileFor(chosen, bundle.id, new Date()));
+  }
+
+  function calendarActions(event: CalendarEventItem, namesReminders = false) {
+    return adds ? (
+      <AccountActions event={event} adds={adds} />
+    ) : (
+      <AddActions
+        event={event}
+        googleLink={calendarLink.linkFor(event)}
+        namesReminders={namesReminders}
+        onFile={() => addByFile([event], event.title)}
+      />
+    );
+  }
+
+  function taskCalendarActions(task: ChecklistTaskItem) {
+    const event = taskEvent(task, reminderDefaults);
+    return event && calendarActions(event, true);
   }
 
   const missing = adds ? events.filter((event) => adds.stateOf(event) !== "added") : [];
@@ -113,7 +177,26 @@ export function ResultScreen({
       </p>
     </>
   );
-  const footer = tab === "events" ? events.length > 0 && (accountFooter ?? fileFooter) : tasks.length > 0 && tasksFooter;
+  const toBuy = shoppingMessage(shopping);
+  const shoppingFooter = (
+    <button type="button" className="btn" disabled={!toBuy} onClick={() => void shareText(toBuy).then(setShareOutcome)}>
+      {!toBuy ? "הכול נקנה" : shareOutcome === "copied" ? "הרשימה הועתקה" : "שתף לוואטסאפ"}
+    </button>
+  );
+  const footers: Readonly<Record<Tab, ReactNode>> = {
+    events: events.length > 0 && (accountFooter ?? fileFooter),
+    tasks: tasks.length > 0 && tasksFooter,
+    shopping: shopping.length > 0 && shoppingFooter,
+    contacts: null,
+  };
+
+  const tabs: readonly (readonly [name: Tab, label: string])[] = [
+    ["events", `יומן (${events.length})`],
+    ["tasks", `משימות (${tasks.length})`],
+    ...(shopping.length > 0 ? ([["shopping", `קניות (${shopping.length})`]] as const) : []),
+    ...(contacts.length > 0 ? ([["contacts", `אנשי קשר (${contacts.length})`]] as const) : []),
+  ];
+  const hasUntagged = ![...events, ...tasks].every(isTagged);
 
   const notes = [
     bundle.skipped > 0 &&
@@ -124,14 +207,9 @@ export function ResultScreen({
   ].filter((note) => note !== false);
 
   return (
-    <Page title="מה מצאתי" onBack={onBack} footer={footer}>
-      <div role="tablist" className="grid grid-cols-2 bg-card">
-        {(
-          [
-            ["events", `יומן (${events.length})`],
-            ["tasks", `משימות וציוד (${tasks.length})`],
-          ] as const
-        ).map(([name, label]) => (
+    <Page title="מה מצאתי" onBack={onBack} footer={footers[tab]}>
+      <div role="tablist" className="grid auto-cols-auto grid-flow-col bg-card">
+        {tabs.map(([name, label]) => (
           <button
             key={name}
             type="button"
@@ -139,8 +217,11 @@ export function ResultScreen({
             id={`tab-${name}`}
             aria-selected={tab === name}
             aria-controls="tab-panel"
-            onClick={() => setTab(name)}
-            className={`border-b-3 py-3 ${tab === name ? "border-accent font-bold text-accent" : "border-line font-medium text-muted"}`}
+            onClick={() => {
+              setTab(name);
+              setShareOutcome("shared"); // what the button of another list said
+            }}
+            className={`border-b-3 px-1 py-3 whitespace-nowrap ${tabs.length > 3 ? "text-sm" : ""} ${tab === name ? "border-accent font-bold text-accent" : "border-line font-medium text-muted"}`}
           >
             {label}
           </button>
@@ -152,12 +233,40 @@ export function ResultScreen({
             {note}
           </p>
         ))}
+        {family.length > 0 && hasUntagged && (tab === "events" || tab === "tasks") && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted">של מי ההודעה?</span>
+            {family.map((child) => (
+              <button
+                key={child.id}
+                type="button"
+                onClick={() => tagTheRest(child)}
+                className="min-h-10 rounded-full border border-line bg-card px-4"
+              >
+                {child.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {tab === "events" &&
+          changes.map((change) => (
+            <ChangeNotice
+              key={change.eventId}
+              change={change}
+              saved={savedEventOf(change)}
+              event={events.find(({ id }) => id === change.eventId)}
+              onUpdate={() => onTakeChange(change)}
+              onKeepBoth={() => onKeepBoth(change)}
+              onOpenSaved={() => onOpen(change.savedBundleId, change.savedEventId)}
+            />
+          ))}
         {tab === "events" &&
           events.map((event) =>
             event.id === editedId ? (
               <EventForm
                 key={event.id}
                 event={event}
+                family={family}
                 reminderDefaults={reminderDefaults}
                 onSave={(next) => closeForm(event.id, next)}
                 onCancel={() => setEditedId(null)}
@@ -167,24 +276,36 @@ export function ResultScreen({
               <EventCard
                 key={event.id}
                 event={event}
+                family={family}
+                messageLink={whatsappTextLink(
+                  eventMessage(bundle, event, family.find(({ id }) => id === event.childId)?.name),
+                )}
                 onEdit={() => setEditedId(event.id)}
                 onRemindersChange={(reminders) => changeEvent(event.id, (now) => ({ ...now, reminders }))}
               >
-                {adds ? (
-                  <AccountActions event={event} adds={adds} />
-                ) : (
-                  <AddActions
-                    event={event}
-                    googleLink={calendarLink.linkFor(event)}
-                    onFile={() => addByFile([event], event.title)}
-                  />
-                )}
+                {calendarActions(event)}
               </EventCard>
             ),
           )}
-        {tab === "events" && events.length === 0 && <p className="py-8 text-center text-muted">אין כאן אירועים</p>}
-        {tab === "tasks" && <TaskList bundle={bundle} onToggle={toggleTask} />}
+        {tab === "events" && events.length === 0 && !changes.some(savedEventOf) && <p className="py-8 text-center text-muted">אין כאן אירועים</p>}
+        {tab === "tasks" && (
+          <TaskList
+            bundle={bundle}
+            family={family}
+            onChange={changeTask}
+            onRemove={(id) => onUpdate((now) => ({ ...now, tasks: now.tasks.filter((t) => t.id !== id) }))}
+            calendarActions={taskCalendarActions}
+          />
+        )}
         {tab === "tasks" && tasks.length === 0 && <p className="py-8 text-center text-muted">אין כאן משימות</p>}
+        {tab === "shopping" && (
+          <ShoppingList
+            items={shopping}
+            onChange={onShoppingChange}
+            onRemove={(id) => onUpdate((now) => ({ ...now, shopping: now.shopping.filter((s) => s.id !== id) }))}
+          />
+        )}
+        {tab === "contacts" && <ContactList contacts={contacts} />}
       </div>
     </Page>
   );

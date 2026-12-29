@@ -1,10 +1,12 @@
 import { useId, useState, type FormEvent } from "react";
 import { editEvent, type EventEdit } from "../../domain/editEvent";
-import type { CalendarEventItem } from "../../domain/models";
+import type { CalendarEventItem, Child } from "../../domain/models";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
+import { ChildSelect } from "./ChildSelect";
 
 export interface EventFormProps {
   readonly event: CalendarEventItem;
+  readonly family: readonly Child[];
   /** For an event that gains or loses its hour here. */
   readonly reminderDefaults: ReminderDefaults;
   readonly onSave: (event: CalendarEventItem) => void;
@@ -12,7 +14,7 @@ export interface EventFormProps {
   readonly onRemove: () => void;
 }
 
-export function EventForm({ event, reminderDefaults, onSave, onCancel, onRemove }: EventFormProps) {
+export function EventForm({ event, family, reminderDefaults, onSave, onCancel, onRemove }: EventFormProps) {
   const id = useId();
   const [edit, setEdit] = useState<EventEdit>({
     title: event.title,
@@ -22,6 +24,7 @@ export function EventForm({ event, reminderDefaults, onSave, onCancel, onRemove 
     endTime: event.endTime ?? "",
     location: event.location ?? "",
     notes: event.notes ?? "",
+    childId: event.childId ?? "",
   });
   const change = (part: Partial<EventEdit>): void => setEdit((now) => ({ ...now, ...part }));
 
@@ -87,6 +90,7 @@ export function EventForm({ event, reminderDefaults, onSave, onCancel, onRemove 
         <span className="text-sm text-muted">הערות</span>
         <textarea className="field" rows={2} value={edit.notes} onChange={(e) => change({ notes: e.target.value })} />
       </label>
+      <ChildSelect value={edit.childId} family={family} onChange={(childId) => change({ childId })} />
       <button type="submit" className="btn">
         שמירה
       </button>

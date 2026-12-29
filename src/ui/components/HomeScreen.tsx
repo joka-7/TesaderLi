@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { bundleCaption, tasksLeftLabel } from "../../domain/labels";
-import type { SavedBundle } from "../../domain/models";
+import type { Child, SavedBundle } from "../../domain/models";
 import type { ExtractionInput } from "../../ports/extractorPort";
 import { errorText, type ErrorText } from "../errorText";
 import { Alert } from "./Alert";
 import { Icon, type IconProps } from "./Icon";
 import { Page } from "./Page";
+import { UpcomingList } from "./UpcomingList";
 
 const PICKERS: readonly {
   readonly label: string;
@@ -24,11 +25,23 @@ export interface HomeScreenProps {
   readonly bundles: readonly SavedBundle[];
   /** Resolves once the next screen is open, or with a line to show here. */
   readonly onSubmit: (draft: ExtractionInput, signal: AbortSignal) => Promise<string | undefined>;
-  readonly onOpenBundle: (id: string) => void;
+  readonly family: readonly Child[];
+  readonly onOpenBundle: (id: string, itemId?: string) => void;
+  /** Changes wait for the person to sign in to Drive again; `null` when nothing waits. */
+  readonly onSync: (() => void) | null;
   readonly onOpenSettings: () => void;
 }
 
-export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBundle, onOpenSettings }: HomeScreenProps) {
+export function HomeScreen({
+  draft,
+  onDraftChange,
+  bundles,
+  family,
+  onSubmit,
+  onOpenBundle,
+  onSync,
+  onOpenSettings,
+}: HomeScreenProps) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ErrorText | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -63,12 +76,21 @@ export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBund
   return (
     <Page
       title="תסדר לי"
+      logo="/icons/pwa-192x192.png"
       action={
         <button type="button" onClick={onOpenSettings} aria-label="הגדרות" className="-me-2 p-2">
           <Icon name="settings" />
         </button>
       }
     >
+      {onSync && (
+        <div className="flex items-center justify-between gap-3 bg-note px-4 text-sm">
+          יש שינויים שעוד לא ב-Google Drive
+          <button type="button" onClick={onSync} className="-me-2 min-h-11 px-2 font-bold text-accent">
+            סנכרון
+          </button>
+        </div>
+      )}
       <div className="px-4 py-5">
         <label htmlFor="message" className="mb-3 block text-[22px] leading-tight font-bold">
           מה לסדר לך?
@@ -77,9 +99,9 @@ export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBund
           id="message"
           value={draft.text}
           onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
-          placeholder="מדביקים כאן הודעה, או בוחרים תמונה או PDF"
+          placeholder="מדביקים הודעה, או כותבים משימות ורשימת קניות במילים שלך"
           disabled={busy}
-          className="card block h-48 w-full resize-none text-base placeholder:text-muted"
+          className="card block h-32 w-full resize-none text-base placeholder:text-muted"
         />
 
         <div className="my-3 grid grid-cols-3 gap-2">
@@ -140,9 +162,11 @@ export function HomeScreen({ draft, onDraftChange, bundles, onSubmit, onOpenBund
         )}
         {problem && <Alert {...problem} />}
 
+        <UpcomingList bundles={bundles} family={family} onOpen={onOpenBundle} />
+
         {bundles.length > 0 && (
           <section aria-labelledby="previous">
-            <h2 id="previous" className="mt-5 mb-2 font-bold">
+            <h2 id="previous" className="mt-6 mb-2 text-lg font-bold">
               סידורים קודמים
             </h2>
             <ul className="space-y-2.5">

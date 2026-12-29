@@ -25,7 +25,17 @@ export interface BeforeReminder {
 
 export type Reminder = DayReminder | BeforeReminder;
 
-export interface CalendarEventItem {
+/** When an item last changed here, as an ISO instant. Two copies of the data are merged by it. */
+export interface Stamped {
+  readonly updatedAt?: string;
+}
+
+export interface Child extends Stamped {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface CalendarEventItem extends Stamped {
   readonly id: string;
   readonly title: string;
   readonly category: EventCategory;
@@ -38,16 +48,66 @@ export interface CalendarEventItem {
   readonly location?: string;
   readonly notes?: string;
   readonly reminders: readonly Reminder[];
+  /** The child it is about. */
+  readonly childId?: string;
 }
 
-export interface ChecklistTaskItem {
+export interface ChecklistTaskItem extends Stamped {
   readonly id: string;
   readonly title: string;
   readonly category: TaskCategory;
   readonly dueDate?: string;
+  /** Only beside a `dueDate`. */
+  readonly dueTime?: string;
   /** The event this task prepares for, when the message ties them together. */
   readonly eventId?: string;
   readonly completed: boolean;
+  readonly childId?: string;
+}
+
+export interface ContactItem extends Stamped {
+  readonly id: string;
+  /** The number itself when the message gives no name. */
+  readonly name: string;
+  readonly role?: string;
+  /** As `readPhone` writes it. */
+  readonly phone?: string;
+}
+
+/** In the order of a walk through a supermarket. */
+export const DEPARTMENTS = [
+  "produce",
+  "bakery",
+  "dairy",
+  "meat",
+  "pantry",
+  "frozen",
+  "drinks",
+  "cleaning",
+  "pharmacy",
+  "other",
+] as const;
+export type Department = (typeof DEPARTMENTS)[number];
+
+export interface ShoppingItem extends Stamped {
+  readonly id: string;
+  readonly name: string;
+  readonly amount: number;
+  /** "ק\"ג", "חבילה"; left out for things simply counted. */
+  readonly unit?: string;
+  readonly department: Department;
+  /** Shekels for one unit. */
+  readonly price?: number;
+  /** The user's own price, not an estimate. */
+  readonly isOwnPrice?: boolean;
+  readonly bought: boolean;
+}
+
+/** A price the user corrected once, for the next list. */
+export interface KnownPrice extends Stamped {
+  /** See `priceKey`. */
+  readonly id: string;
+  readonly price: number;
 }
 
 /** What was found in one input. */
@@ -55,17 +115,39 @@ export interface ExtractedBundle {
   readonly title: string;
   readonly events: readonly CalendarEventItem[];
   readonly tasks: readonly ChecklistTaskItem[];
+  readonly contacts: readonly ContactItem[];
+  readonly shopping: readonly ShoppingItem[];
   /** How many items the AI returned without a usable title or date. */
   readonly skipped: number;
 }
 
+/** An event the message names without its day, as in "practice moved to 17:30". */
+export type UndatedEvent = Omit<CalendarEventItem, "startDate" | "endDate">;
+
+/** What the AI's reply holds, before it is compared with what is already saved. */
+export interface FoundBundle extends ExtractedBundle {
+  readonly undated: readonly UndatedEvent[];
+}
+
 /** A bundle kept on the device, so its checklist can be ticked over time. */
-export interface SavedBundle extends ExtractedBundle {
+export interface SavedBundle extends ExtractedBundle, Stamped {
   readonly id: string;
   /** ISO instant. */
   readonly createdAt: string;
   /** What was put straight into a connected calendar. */
   readonly added?: readonly AddedEvent[];
+  /** Events here that look like a new version of one saved before. */
+  readonly changes?: readonly EventChange[];
+}
+
+export interface EventChange {
+  /** The event in this bundle. */
+  readonly eventId: string;
+  /** The saved event it seems to change. */
+  readonly savedBundleId: string;
+  readonly savedEventId: string;
+  /** `updated`: the saved event took the change over, and the one here is gone. */
+  readonly answer: "open" | "updated" | "kept";
 }
 
 /** One event as it was when it went into one calendar. */

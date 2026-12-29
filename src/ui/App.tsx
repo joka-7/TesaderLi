@@ -7,13 +7,18 @@ import {
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { readReply } from "../adapters/dispatcherExtractor";
 import { chatQuestion } from "../adapters/extractionPrompt";
-import type { ExtractedBundle, SavedBundle } from "../domain/models";
-import { applyRules, DEFAULT_RULES, type ReminderDefaults } from "../domain/ruleEngine";
+import { restoreData, type AppData, type Settings } from "../domain/appData";
+import { israelNow } from "../domain/dates";
+import { findChanges, keepBoth, placeUndated, takeChange } from "../domain/eventChanges";
+import type { EventChange, FoundBundle, SavedBundle, ShoppingItem } from "../domain/models";
+import { applyRules, DEFAULT_RULES } from "../domain/ruleEngine";
+import { rememberPrice, withKnownPrices } from "../domain/shopping";
 import type { CalendarAccountPort } from "../ports/calendarAccountPort";
 import type { CalendarFilePort, CalendarLinkPort } from "../ports/calendarExportPort";
+import type { CloudPort } from "../ports/cloudPort";
 import type { ExtractionInput, ExtractorPort } from "../ports/extractorPort";
 import type { StoragePort } from "../ports/storagePort";
 import { Alert } from "./components/Alert";
@@ -24,17 +29,22 @@ import { ResultScreen } from "./components/ResultScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SetupScreen } from "./components/SetupScreen";
 import { useScreens } from "./screens";
+import { showTheme } from "./theme";
+import { useAppData } from "./useAppData";
 import { useCalendarAccount } from "./useCalendarAccount";
+import { useCloudSync } from "./useCloudSync";
 
 const EMPTY_DRAFT: ExtractionInput = { text: "", files: [] };
-const NOTHING_FOUND = "לא מצאתי כאן אירועים או משימות.";
+const NOTHING_FOUND = "לא מצאתי כאן אירועים, משימות, קניות או אנשי קשר.";
+const NO_DATE_FOUND = "מצאתי אירוע, אבל בלי תאריך, ולא מצאתי אירוע שמור שהוא מתאים לו. אפשר להוסיף תאריך ולנסות שוב.";
 
 export interface AppProps {
   readonly extractor: ExtractorPort;
   readonly storage: StoragePort;
   readonly calendarLink: CalendarLinkPort;
   readonly calendarFile: CalendarFilePort;
-  /** `null` when this copy of the app was built without a Google client id. */
+  /** Both `null` when this copy of the app was built without them. */
+  readonly cloud: CloudPort | null;
   readonly calendarAccount: CalendarAccountPort | null;
   /** What Android shared into the app, if that is how it was opened. */
   readonly initialDraft?: ExtractionInput;
@@ -47,53 +57,48 @@ export function App({
   storage,
   calendarLink,
   calendarFile,
+  cloud: cloudPort,
   calendarAccount: calendarPort,
   initialDraft = EMPTY_DRAFT,
   watchForNewVersion,
 }: AppProps) {
   const { screen, open, goHome } = useScreens();
   const [draft, setDraft] = useState(initialDraft);
-  const [bundles, setBundles] = useState(() => storage.list());
-  /** The newest bundles, for work that finishes after the render that started it. */
-  const latestBundles = useRef(bundles);
-  const [storageFailed, setStorageFailed] = useState(false);
+  const appData = useAppData(storage);
+  const { data, change } = appData;
+  const { bundles, children } = data;
+  const reminderDefaults = data.settings.reminders ?? DEFAULT_RULES.reminders;
+  const cloud = useCloudSync(cloudPort, appData);
   const [config, setConfig] = useState(loadConfig);
   const [favorite, setFavorite] = useState(loadExternalChatFavorite);
-  const [reminderDefaults, setReminderDefaults] = useState(
-    () => storage.loadReminderDefaults() ?? DEFAULT_RULES.reminders,
-  );
   const calendarAccount = useCalendarAccount(calendarPort, storage);
   const [hasNewVersion, setHasNewVersion] = useState(false);
+  useEffect(() => showTheme(data.settings.theme), [data.settings.theme]);
   useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
   // Loading again would drop a message or a chat reply that isn't sorted yet.
   const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat";
 
-  function saveBundle(bundle: SavedBundle): void {
-    const now = latestBundles.current;
-    latestBundles.current = now.some((b) => b.id === bundle.id)
-      ? now.map((b) => (b.id === bundle.id ? bundle : b))
-      : [bundle, ...now];
-    setBundles(latestBundles.current);
-    try {
-      storage.save(bundle);
-      setStorageFailed(false);
-    } catch (error) {
-      console.error(error); // full or blocked storage: the result is still on screen
-      setStorageFailed(true);
-    }
-  }
-
-  function updateBundle(id: string, change: (bundle: SavedBundle) => SavedBundle): void {
-    const bundle = latestBundles.current.find((b) => b.id === id);
-    if (bundle) saveBundle(change(bundle));
+  function updateBundle(id: string, update: (bundle: SavedBundle) => SavedBundle): void {
+    change((now) => ({ ...now, bundles: now.bundles.map((bundle) => (bundle.id === id ? update(bundle) : bundle)) }));
   }
 
   /** Show what was found, or say that nothing was. */
-  function showResult(found: ExtractedBundle, unreadPages: number): string | undefined {
-    if (found.events.length + found.tasks.length === 0) return NOTHING_FOUND;
-    const ruled = applyRules(found, { ...DEFAULT_RULES, reminders: reminderDefaults });
-    const bundle = { ...ruled, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-    saveBundle(bundle);
+  function showResult(found: FoundBundle, unreadPages: number): string | undefined {
+    const today = israelNow(new Date()).date;
+    const placed = placeUndated(found, bundles, today);
+    if (placed.events.length + placed.tasks.length + placed.shopping.length + placed.contacts.length === 0) {
+      return found.undated.length > 0 ? NO_DATE_FOUND : NOTHING_FOUND;
+    }
+    const ruled = applyRules(placed, { ...DEFAULT_RULES, reminders: reminderDefaults });
+    const changes = findChanges(ruled.events, bundles, today);
+    const bundle: SavedBundle = {
+      ...ruled,
+      shopping: withKnownPrices(ruled.shopping, data.prices),
+      ...(changes.length > 0 ? { changes } : {}),
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    change((now) => ({ ...now, bundles: [bundle, ...now.bundles] }));
     setDraft(EMPTY_DRAFT);
     open({ name: "result", bundleId: bundle.id, unreadPages });
     return undefined;
@@ -102,11 +107,14 @@ export function App({
   async function submit(input: ExtractionInput, signal: AbortSignal): Promise<string | undefined> {
     // The stored config leaves out keys still being typed; the one on screen doesn't.
     if (isConfigReady(loadConfig())) {
-      const { bundle, unreadPages } = await extractor.extract(input, new Date(), signal);
+      const { bundle, unreadPages } = await extractor.extract(input, { now: new Date(), children }, signal);
       return showResult(bundle, unreadPages);
     }
     if (favorite) {
-      const question = chatQuestion(input.text, input.files.length, new Date());
+      const question = chatQuestion(input.text, input.files.length, {
+        now: new Date(),
+        children: children.map(({ name }) => name),
+      });
       open({ name: "chat", question, fileNames: input.files.map((file) => file.name) });
     } else {
       open({ name: "setup" });
@@ -124,25 +132,41 @@ export function App({
     saveExternalChatFavorite(next);
   }
 
-  function changeReminderDefaults(next: ReminderDefaults): void {
-    setReminderDefaults(next);
-    try {
-      storage.saveReminderDefaults(next);
-    } catch (error) {
-      console.error(error); // blocked storage: the choice lasts until the page closes
-    }
+  function changeSettings(settings: Settings): void {
+    change((now) => ({ ...now, settings: { ...now.settings, ...settings } }));
   }
+
+  function changeShopping(bundleId: string, item: ShoppingItem): void {
+    updateBundle(bundleId, (now) => ({ ...now, shopping: now.shopping.map((s) => (s.id === item.id ? item : s)) }));
+    change((now) => ({ ...now, prices: rememberPrice(now.prices, item) }));
+  }
+
+  function restore(backup: AppData): void {
+    change((now) => restoreData(now, backup, new Date()));
+  }
+
+  function deleteAll(): void {
+    storage.clear();
+    window.history.replaceState(null, "", "/"); // the open screen is kept there
+    window.location.reload();
+  }
+
+  const savedEventOf = ({ savedBundleId, savedEventId }: EventChange) =>
+    bundles.find(({ id }) => id === savedBundleId)?.events.find(({ id }) => id === savedEventId);
 
   const openBundle = screen.name === "result" ? bundles.find((b) => b.id === screen.bundleId) : undefined;
   const openSettings = (): void => open({ name: "settings" });
+  const openAiSettings = (): void => open({ name: "settings", isForAi: true });
+  const openBundleAt = (bundleId: string, itemId?: string): void =>
+    open({ name: "result", bundleId, unreadPages: 0, ...(itemId ? { itemId } : {}) });
 
   return (
     <>
       {hasNewVersion && canReload && <NewVersionBar onOpen={() => window.location.reload()} />}
-      {storageFailed && <Alert text="לא הצלחתי לשמור בטלפון. אחרי סגירת האפליקציה הסידור הזה יימחק." />}
+      {appData.saveFailed && <Alert text="לא הצלחתי לשמור בטלפון. מה שהשתנה עכשיו יימחק אחרי סגירת האפליקציה." />}
       {screen.name === "setup" ? (
         <SetupScreen
-          onUseKey={openSettings}
+          onUseKey={openAiSettings}
           onUseChat={(chat) => {
             changeFavorite(chat);
             goHome();
@@ -151,12 +175,18 @@ export function App({
         />
       ) : screen.name === "settings" ? (
         <SettingsScreen
+          isForAi={screen.isForAi ?? false}
           config={config}
           favorite={favorite}
           onConfigChange={changeConfig}
           onFavoriteChange={changeFavorite}
+          data={data}
           reminderDefaults={reminderDefaults}
-          onReminderDefaultsChange={changeReminderDefaults}
+          onSettingsChange={changeSettings}
+          onFamilyChange={(family) => change((now) => ({ ...now, children: family }))}
+          onRestore={restore}
+          onDeleteAll={deleteAll}
+          cloud={cloud}
           calendarAccount={calendarAccount}
           onDone={goHome}
         />
@@ -165,20 +195,31 @@ export function App({
           favorite={favorite}
           question={screen.question}
           fileNames={screen.fileNames}
-          onReply={(reply) => showResult(readReply(reply), 0)}
-          onChangeChat={openSettings}
+          onReply={(reply) => showResult(readReply(reply, children), 0)}
+          onChangeChat={openAiSettings}
           onBack={goHome}
         />
       ) : screen.name === "result" && openBundle ? (
         <ResultScreen
-          key={openBundle.id}
+          key={`${openBundle.id}/${screen.itemId ?? ""}`}
           bundle={openBundle}
+          itemId={screen.itemId}
           unreadPages={screen.unreadPages}
+          family={children}
           reminderDefaults={reminderDefaults}
           calendarLink={calendarLink}
           calendarFile={calendarFile}
           calendarAccount={calendarAccount}
-          onUpdate={(change) => updateBundle(openBundle.id, change)}
+          onUpdate={(update) => updateBundle(openBundle.id, update)}
+          onShoppingChange={(item) => changeShopping(openBundle.id, item)}
+          savedEventOf={savedEventOf}
+          onTakeChange={(taken) =>
+            change((now) => ({ ...now, bundles: takeChange(now.bundles, openBundle.id, taken) }))
+          }
+          onKeepBoth={({ eventId }) =>
+            change((now) => ({ ...now, bundles: keepBoth(now.bundles, openBundle.id, eventId) }))
+          }
+          onOpen={openBundleAt}
           onBack={goHome}
         />
       ) : (
@@ -186,8 +227,10 @@ export function App({
           draft={draft}
           onDraftChange={setDraft}
           bundles={bundles}
+          family={children}
           onSubmit={submit}
-          onOpenBundle={(bundleId) => open({ name: "result", bundleId, unreadPages: 0 })}
+          onOpenBundle={openBundleAt}
+          onSync={cloud?.needsSignIn && cloud.isBehind ? () => void cloud.sync() : null}
           onOpenSettings={openSettings}
         />
       )}

@@ -37,7 +37,7 @@ export function CalendarSettings({ account }: CalendarSettingsProps) {
 
   return (
     <details
-      className="card mt-5 py-0"
+      className="card py-0"
       onToggle={(event) => {
         // A failure shows up at the tap that needs Google, with a line that explains it.
         if (event.currentTarget.open) account.port.prepare().catch(() => undefined);

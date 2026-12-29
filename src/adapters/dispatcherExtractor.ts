@@ -10,7 +10,7 @@ import {
   saveConfig,
   isKnownProvider,
 } from "modeldispatcher-browser-agent";
-import type { ExtractedBundle } from "../domain/models";
+import type { Child, FoundBundle } from "../domain/models";
 import { InvalidReplyError, parseBundle } from "../domain/parseBundle";
 import { ExtractionError, type ExtractorPort } from "../ports/extractorPort";
 import { instructions } from "./extractionPrompt";
@@ -21,9 +21,9 @@ import { filesToImages, type ImagesResult } from "./filesToImages";
 const MAX_TOKENS = 6000;
 
 /** What a reply holds, whether it came from an API or was pasted from a chat. */
-export function readReply(reply: string): ExtractedBundle {
+export function readReply(reply: string, children: readonly Child[] = []): FoundBundle {
   try {
-    return parseBundle(reply);
+    return parseBundle(reply, children);
   } catch (error) {
     if (error instanceof InvalidReplyError) throw new ExtractionError("unusable-reply", "", { cause: error });
     throw error;
@@ -51,7 +51,7 @@ export function dispatcherExtractor(
   deps: DispatcherDeps = { complete, toImages: filesToImages },
 ): ExtractorPort {
   return {
-    async extract({ text, files }, now, signal) {
+    async extract({ text, files }, { now, children }, signal) {
       const { images, unreadPages } = await deps.toImages(files);
       signal.throwIfAborted();
       let reply: string;
@@ -60,7 +60,7 @@ export function dispatcherExtractor(
           loadConfig(),
           [{ role: "user", content: text || "The message is in the attached images.", images }],
           {
-            systemInstruction: instructions(now),
+            systemInstruction: instructions({ now, children: children.map(({ name }) => name) }),
             jsonMode: true,
             maxTokens: MAX_TOKENS,
             signal,
@@ -71,7 +71,7 @@ export function dispatcherExtractor(
         signal.throwIfAborted();
         throw translate(error);
       }
-      return { bundle: readReply(reply), unreadPages };
+      return { bundle: readReply(reply, children), unreadPages };
     },
   };
 }

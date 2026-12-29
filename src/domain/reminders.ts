@@ -14,6 +14,8 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** How reminders were stored before they had hours of their own. */
 const FIRST_FORMAT = /^-P(?:(\d+)D|T(\d+)H)$/;
 
+export const isTime = (value: string): boolean => TIME.test(value);
+
 function isWithin(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 }
