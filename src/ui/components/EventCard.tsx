@@ -3,6 +3,7 @@ import { wazeLink } from "../../adapters/messageLinks";
 import { eventWhen, remindersLabel } from "../../domain/labels";
 import type { CalendarEventItem, Child, Reminder } from "../../domain/models";
 import { upcomingReminders } from "../../domain/reminders";
+import { t } from "../../i18n";
 import { opensFiles } from "../handOver";
 import { ChildTag } from "./ChildTag";
 import { Icon } from "./Icon";
@@ -23,16 +24,16 @@ export function AddActions({ event, googleLink, namesReminders = false, onFile }
   return (
     <>
       <a href={googleLink} target="_blank" rel="noreferrer" data-guide="calendar" className="btn mt-2.5">
-        הוסף ליומן Google
+        {t.event.addToGoogle}
       </a>
       <p className="mt-1.5 text-sm text-muted">
-        ב-Google התזכורת היא לפי ברירת המחדל של היומן שלך.
+        {t.event.googleReminder}{" "}
         {hasReminders &&
-          (namesReminders ? ` בקובץ יש ${remindersLabel(event, new Date())}.` : " התזכורות שבחרת כאן עוברות רק בקובץ.")}
+          (namesReminders ? t.event.remindersInFile(remindersLabel(event, new Date())) : t.event.remindersInFileOnly)}
       </p>
       <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
-        {opensFiles() ? "או פתיחת קובץ יומן" : "או הורדת קובץ יומן"}
-        {hasReminders && ", עם התזכורות"}
+        {opensFiles() ? t.event.openFile : t.event.downloadFile}
+        {hasReminders && t.event.withReminders}
       </button>
     </>
   );
@@ -55,7 +56,7 @@ function Reminders({ event, onChange }: RemindersProps) {
         className="flex w-full items-center justify-between gap-3 py-2 text-start"
       >
         <span>{label}</span>
-        <span className="shrink-0 font-bold text-accent">{isOpen ? "סיום" : "שינוי"}</span>
+        <span className="shrink-0 font-bold text-accent">{isOpen ? t.done : t.change}</span>
       </button>
       {isOpen && (
         <div className="pb-1">
@@ -91,31 +92,39 @@ export function EventCard({ event, family, messageLink, appButton, onEdit, onRem
     <article className="card" id={`item-${event.id}`}>
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-base font-bold">
-          {event.title} <ChildTag childId={event.childId} family={family} />
+          <bdi>{event.title}</bdi> <ChildTag childId={event.childId} family={family} />
         </h2>
         <button
           type="button"
           onClick={onEdit}
-          aria-label={`עריכת ${event.title}`}
+          aria-label={t.edit(event.title)}
           className="-m-2.5 shrink-0 p-2.5 text-muted"
         >
           <Icon name="edit" size={19} />
         </button>
       </div>
-      <p>{eventWhen(event)}</p>
-      {event.location && <p className="text-sm text-muted">{event.location}</p>}
-      {event.notes && <p className="text-sm whitespace-pre-line text-muted">{event.notes}</p>}
-      {hourIsMissing && <p className="text-sm text-muted">לא נמצאה שעה בהודעה</p>}
+      <p className="first-letter:uppercase">{eventWhen(event)}</p>
+      {event.location && (
+        <p className="text-sm text-muted">
+          <bdi>{event.location}</bdi>
+        </p>
+      )}
+      {event.notes && (
+        <p dir="auto" className="own-text text-sm whitespace-pre-line text-muted">
+          {event.notes}
+        </p>
+      )}
+      {hourIsMissing && <p className="text-sm text-muted">{t.event.noHour}</p>}
       <Reminders event={event} onChange={onRemindersChange} />
       {children}
       <div className="mt-2 grid auto-cols-fr grid-flow-col gap-2">
         {waze && (
           <a href={waze} target="_blank" rel="noreferrer" className="btn-outline px-2">
-            ניווט ב-Waze
+            {t.event.waze}
           </a>
         )}
         <a href={messageLink} target="_blank" rel="noreferrer" className="btn-outline px-2">
-          שליחה בוואטסאפ
+          {t.event.whatsapp}
         </a>
       </div>
       {appButton && (

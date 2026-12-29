@@ -1,7 +1,8 @@
 /** The short guide: its lessons, and the made-up messages they are tried on. Nothing here is ever stored. */
 
+import { t } from "../i18n";
 import type { AppData } from "./appData";
-import { addDays, dayLabel, weekdayName } from "./dates";
+import { addDays, dayLabel, weekdayOf } from "./dates";
 import type { Child, SavedBundle } from "./models";
 import { applyRules } from "./ruleEngine";
 
@@ -24,7 +25,7 @@ export type GuideTarget = "sort" | "calendar" | "tasks" | "shopping" | "family" 
 export interface GuideStep {
   readonly text: string;
   readonly target: GuideTarget;
-  /** `press`: over once the control was used. `look`: over at "הבנתי", and the control can be tried. */
+  /** `press`: over once the control was used. `look`: over at the button that says so, and the control can be tried. */
   readonly kind: "press" | "look";
 }
 
@@ -51,37 +52,38 @@ export interface GuideDevice {
   readonly isAiReady: boolean;
 }
 
-const SUNDAY = "יום ראשון";
+const SUNDAY = 0;
 /** So that the exam's first reminder, three days before it, is still ahead. */
 const DAYS_AHEAD = 4;
 
 function nextSunday(today: string): string {
   let date = addDays(today, DAYS_AHEAD);
-  while (weekdayName(date) !== SUNDAY) date = addDays(date, 1);
+  while (weekdayOf(date) !== SUNDAY) date = addDays(date, 1);
   return date;
 }
 
 const EMPTY = { events: [], tasks: [], contacts: [], shopping: [], skipped: 0 };
 
 function examBundle(date: string): SavedBundle {
+  const { sample } = t.guide;
   return applyRules({
     ...EMPTY,
     id: "guide-exam",
     createdAt: `${date}T00:00:00.000Z`,
-    title: "עדכון מהכיתה",
+    title: sample.bundle,
     events: [
       {
         id: "exam",
-        title: "מבחן בחשבון",
+        title: sample.exam,
         category: "exam",
         startDate: date,
         endDate: date,
         isAllDay: true,
-        notes: "שברים",
+        notes: sample.material,
         reminders: [],
       },
     ],
-    tasks: ["מחברת", "סרגל"].map((title) => ({
+    tasks: sample.equipment.map((title) => ({
       id: title,
       title,
       category: "equipment",
@@ -92,114 +94,93 @@ function examBundle(date: string): SavedBundle {
 }
 
 function shoppingBundle(today: string): SavedBundle {
+  const { sample } = t.guide;
   return {
     ...EMPTY,
     id: "guide-shopping",
     createdAt: `${today}T00:00:00.000Z`,
-    title: "קניות לשבת",
+    title: sample.shopping,
     shopping: [
-      { id: "tomatoes", name: "עגבניות", amount: 1, unit: 'ק"ג', department: "produce", price: 7, bought: false },
-      { id: "bread", name: "לחם", amount: 2, department: "bakery", price: 8, bought: false },
-      { id: "milk", name: "חלב", amount: 3, department: "dairy", price: 7, bought: false },
+      { id: "tomatoes", name: sample.tomatoes, amount: 1, unit: sample.kilo, department: "produce", price: 7, bought: false },
+      { id: "bread", name: sample.bread, amount: 2, department: "bakery", price: 8, bought: false },
+      { id: "milk", name: sample.milk, amount: 3, department: "dairy", price: 7, bought: false },
     ],
   };
 }
 
-const FAMILY: readonly Child[] = [
-  { id: "guide-1", name: "נועה" },
-  { id: "guide-2", name: "יותם" },
-];
+const sampleFamily = (): readonly Child[] =>
+  t.guide.sample.children.map((name, index) => ({ id: `guide-${index + 1}`, name }));
 
-const ACTIVATE = { label: "להפעלת ה-AI", does: "ai" } as const;
+const activate = (): NonNullable<Lesson["action"]> => ({ label: t.guide.activate, does: "ai" });
 
 function shareLesson({ isApple, install }: GuideDevice): Pick<Lesson, "name" | "end" | "action"> {
-  if (isApple) {
-    return {
-      name: "התקנה במסך הבית",
-      end: 'ב-Safari לוחצים על כפתור השיתוף, ואז על "הוסף למסך הבית". מעכשיו פותחים את "תסדר לי" משם.',
-    };
-  }
-  const name = "שיתוף ישר מוואטסאפ";
-  const how = 'בוואטסאפ: לחיצה ארוכה על ההודעה, "שיתוף", ובוחרים "תסדר לי".';
-  if (install === "installed") return { name, end: `לא חייבים להעתיק. ${how}` };
-  if (install === "offered") {
-    return { name, end: `מתקינים פעם אחת במסך הבית. אחר כך, ${how}`, action: { label: "התקנה", does: "install" } };
-  }
-  return { name, end: `פעם אחת, בתפריט של הדפדפן, לוחצים "הוספה למסך הבית". אחר כך, ${how}` };
+  const { share } = t.guide;
+  if (isApple) return { name: share.appleName, end: share.apple };
+  if (install === "installed") return { name: share.name, end: share.installed };
+  if (install === "by-hand") return { name: share.name, end: share.byHand };
+  return { name: share.name, end: share.offered, action: { label: t.preferences.installAction, does: "install" } };
 }
 
 export function lessonFor(id: LessonId, device: GuideDevice): Lesson {
   const { today, isAiReady } = device;
   const date = nextSunday(today);
+  const { basics, ai, words, family, reminders, sample } = t.guide;
   const exam = { found: examBundle(date), family: [] };
   switch (id) {
     case "basics":
       return {
         ...exam,
-        name: "צעדים ראשונים",
-        message: `שלום הורים, ב${dayLabel(date)} יתקיים מבחן בחשבון על שברים. נא להביא מחברת וסרגל.`,
+        name: basics.name,
+        message: sample.message(dayLabel(date)),
         steps: [
-          { kind: "press", target: "sort", text: 'זו הודעה לדוגמה. לחצו על "תסדר לי".' },
-          {
-            kind: "look",
-            target: "calendar",
-            text: "נמצא מבחן, עם תאריך ותזכורות. כאן מוסיפים אותו ליומן. בדוגמה לא נוסיף.",
-          },
-          { kind: "press", target: "tasks", text: 'נמצא גם מה להביא. לחצו על "משימות".' },
+          { kind: "press", target: "sort", text: basics.sort },
+          { kind: "look", target: "calendar", text: basics.calendar },
+          { kind: "press", target: "tasks", text: basics.tasks },
         ],
-        ...(isAiReady
-          ? { end: "זהו! הדוגמה לא נשמרת. עכשיו אפשר להדביק הודעה שלכם." }
-          : {
-              end: "זהו! הדוגמה לא נשמרת. כדי לסדר הודעות שלכם, מפעילים פעם אחת את ה-AI.",
-              action: ACTIVATE,
-            }),
+        ...(isAiReady ? { end: basics.end } : { end: basics.endWithoutAi, action: activate() }),
       };
     case "share":
       return { ...exam, ...shareLesson(device), message: "", steps: [] };
     case "ai":
       return {
         ...exam,
-        name: "הפעלת ה-AI, עם מפתח או בלי",
+        name: ai.name,
         message: "",
         steps: [],
-        end: "ה-AI הוא שקורא את ההודעות. מפעילים אותו פעם אחת: עם מפתח אישי, או בלי מפתח דרך צ'אט חינמי.",
-        action: ACTIVATE,
+        end: ai.end,
+        action: activate(),
       };
     case "words":
       return {
-        name: "קניות ומשימות במילים שלך",
-        message: "לקנות לשבת קילו עגבניות, 2 לחם ו-3 חלב",
+        name: words.name,
+        message: sample.shoppingMessage,
         found: shoppingBundle(today),
         family: [],
         steps: [
-          { kind: "press", target: "sort", text: 'לא חייבים הודעה. כותבים מה צריך, ולוחצים על "תסדר לי".' },
-          {
-            kind: "look",
-            target: "shopping",
-            text: "הרשימה מסודרת לפי מחלקות, עם מחיר משוער. נסו לסמן מוצר שקניתם.",
-          },
+          { kind: "press", target: "sort", text: words.sort },
+          { kind: "look", target: "shopping", text: words.shopping },
         ],
-        end: "זהו! הדוגמה לא נשמרת. אותו דבר עובד גם עם משימות.",
+        end: words.end,
       };
     case "family":
       return {
         found: exam.found,
-        name: "תג לכל ילד",
-        family: FAMILY,
-        steps: [{ kind: "press", target: "family", text: "שני ילדים לדוגמה. לחצו על מי שההודעה עליו." }],
-        end: "זהו! השם מופיע עכשיו על האירוע ועל המשימות. את השמות שלכם מוסיפים בהגדרות.",
-        action: { label: "להוספת שמות", does: "settings" },
+        name: family.name,
+        family: sampleFamily(),
+        steps: [{ kind: "press", target: "family", text: family.choose }],
+        end: family.end,
+        action: { label: family.action, does: "settings" },
       };
     case "reminders":
       return {
         ...exam,
-        name: "תזכורות",
+        name: reminders.name,
         steps: [
-          { kind: "press", target: "reminders", text: 'האירוע מגיע עם תזכורות מוכנות. לחצו על "שינוי".' },
-          { kind: "look", target: "reminders", text: "בוחרים יום ושעה, ואפשר להוסיף עוד תזכורת. נסו." },
+          { kind: "press", target: "reminders", text: reminders.open },
+          { kind: "look", target: "reminders", text: reminders.try },
         ],
-        end: "זהו! השעות הקבועות, לכל האירועים, נמצאות בהגדרות.",
-        action: { label: "להגדרות", does: "settings" },
+        end: reminders.end,
+        action: { label: reminders.action, does: "settings" },
       };
   }
 }

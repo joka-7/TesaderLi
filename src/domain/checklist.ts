@@ -1,5 +1,6 @@
 /** How the checklist is grouped and worded, on screen and when shared. */
 
+import { t } from "../i18n";
 import { dayLabel } from "./dates";
 import type { ChecklistTaskItem, ExtractedBundle } from "./models";
 import { plainTitle } from "./ruleEngine";
@@ -13,16 +14,9 @@ function eventOf(bundle: ExtractedBundle, task: ChecklistTaskItem) {
   return bundle.events.find((event) => event.id === task.eventId);
 }
 
-/** "לאימון", or "ל-Zoom" before a title that doesn't open with a Hebrew letter. */
-function towards(title: string): string {
-  return /^[א-ת]/.test(title) ? `ל${title}` : `ל-${title}`;
-}
-
 function headingOf(bundle: ExtractedBundle, task: ChecklistTaskItem): string {
-  if (task.category === "payment") return "תשלומים";
-  if (task.category === "action") return "לעשות";
-  const event = eventOf(bundle, task);
-  return event ? `להביא ${towards(plainTitle(event))}` : "להביא";
+  const event = task.category === "equipment" ? eventOf(bundle, task) : undefined;
+  return event ? t.tasks.bringTo(plainTitle(event)) : t.tasks.headings[task.category];
 }
 
 /** What to bring first (one group per event), then payments, then the rest. */
@@ -44,6 +38,6 @@ export function taskDetail(bundle: ExtractedBundle, task: ChecklistTaskItem): st
     const date = event?.startDate ?? task.dueDate;
     return date ? dayLabel(date) : "";
   }
-  if (task.dueDate) return `עד ${dayLabel(task.dueDate)}${task.dueTime ? ` ב-${task.dueTime}` : ""}`;
-  return event ? `${towards(plainTitle(event))} ב${dayLabel(event.startDate)}` : "";
+  if (task.dueDate) return t.tasks.until(dayLabel(task.dueDate), task.dueTime);
+  return event ? t.tasks.forEvent(plainTitle(event), dayLabel(event.startDate)) : "";
 }

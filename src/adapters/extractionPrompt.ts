@@ -1,9 +1,11 @@
 /** What the AI is asked. The same words go to an API and to a free chat. */
 
 import { addDays, israelNow } from "../domain/dates";
+import type { Language } from "../i18n";
 
 const WEEKDAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 const DAYS_AHEAD = 14;
+const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { he: "Hebrew", en: "English", fr: "French" };
 
 function weekdayOf(date: string): string {
   return WEEKDAYS_EN[new Date(`${date}T00:00:00Z`).getUTCDay()] ?? "";
@@ -21,9 +23,17 @@ export interface PromptContext {
   readonly now: Date;
   /** The names of the family's children. */
   readonly children: readonly string[];
+  /** What to write the items in; left out for the language of the message. */
+  readonly itemLanguage?: Language;
 }
 
-export function instructions({ now, children }: PromptContext): string {
+function languageRule(language: Language | undefined): string {
+  if (!language) return "Write every title and note in the language of the message, short and without emoji.";
+  const name = LANGUAGE_NAMES[language];
+  return `Write every title, note, role, shopping "name" and "unit" in ${name}, short and without emoji, and translate when the message is in another language. In titles and notes, spell names of people and places the way they sound, in ${name} letters. Keep "location" and the "name" of a contact exactly as the message writes them.`;
+}
+
+export function instructions({ now, children, itemLanguage }: PromptContext): string {
   const { date, time } = israelNow(now);
   const child = children.length > 0 ? `, "child": string|null` : "";
   const childRule =
@@ -38,7 +48,7 @@ Reply with ONLY one JSON object, no other text:
 {"title": string, "events": [{"title": string, "category": "exam"|"training"|"school_event"|"general", "purpose": "study"|"trip"|null, "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD"|null, "startTime": "HH:MM"|null, "endTime": "HH:MM"|null, "location": string|null, "notes": string|null${child}}], "tasks": [{"title": string, "category": "equipment"|"payment"|"action", "dueDate": "YYYY-MM-DD"|null, "dueTime": "HH:MM"|null, "event": string|null${child}}], "contacts": [{"name": string|null, "role": string|null, "phone": string|null}], "shopping": [{"name": string, "amount": number, "unit": string|null, "department": "produce"|"bakery"|"dairy"|"meat"|"pantry"|"frozen"|"drinks"|"cleaning"|"pharmacy"|"other", "price": number|null}]}
 
 Rules:
-- Write every title and note in the language of the message, short and without emoji. The top "title" names the whole message in 2-4 words.
+- ${languageRule(itemLanguage)} The top "title" names the whole message in 2-4 words.
 - Take only what the message says. Use null for anything it doesn't state, above all times. Never guess.
 - A weekday, "tomorrow", or a day and month without a year means the nearest such date from today on.
 - "endDate" is the last day of an event that spans several days.

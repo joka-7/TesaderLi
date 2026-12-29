@@ -126,16 +126,24 @@
 }
 
 @utility btn {
-  @apply flex min-h-12 w-full items-center justify-center rounded-[11px] bg-action px-4 text-base font-bold text-white disabled:opacity-50;
+  @apply flex min-h-12 w-full items-center justify-center rounded-[11px] bg-action px-4 text-center text-base leading-tight font-bold text-white disabled:opacity-50;
 }
 
 @utility btn-outline {
-  @apply flex min-h-11 w-full items-center justify-center rounded-[11px] border-[1.5px] border-accent bg-card px-4 text-[15px] font-bold text-accent;
+  @apply flex min-h-11 w-full items-center justify-center rounded-[11px] border-[1.5px] border-accent bg-card px-4 text-center text-[15px] leading-tight font-bold text-accent;
 }
 
 @utility field {
   /* 16px keeps iPhones from zooming in when the field gets focus. */
   @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink;
+}
+
+/* Text from a message: it runs its own way, so that it is cut at its end, and stays on the page's side. */
+:root[dir="ltr"] .own-text {
+  text-align: left;
+}
+:root[dir="rtl"] .own-text {
+  text-align: right;
 }
 
 /* The shared AI settings, in this app's colours. Unlayered, to win over their own defaults. */

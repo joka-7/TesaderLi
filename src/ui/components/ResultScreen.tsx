@@ -15,6 +15,7 @@ import { appForEvent, isTrip, openTasks, type LinkedApp } from "../../domain/lin
 import type { ReminderDefaults } from "../../domain/ruleEngine";
 import { taskEvent } from "../../domain/taskEvent";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
+import { t } from "../../i18n";
 import { handOver, opensFiles } from "../handOver";
 import type { CalendarAccount } from "../useCalendarAccount";
 import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
@@ -29,12 +30,13 @@ import { TaskList } from "./TaskList";
 
 type Tab = "events" | "tasks" | "shopping" | "contacts";
 
-const SHARE_NOTES: Readonly<Record<ShareOutcome, string>> = {
-  shared: "נשלח רק מה שעוד לא סומן",
-  cancelled: "נשלח רק מה שעוד לא סומן",
-  copied: "הרשימה הועתקה, אפשר להדביק בוואטסאפ",
-  failed: "לא הצלחתי לשתף מהדפדפן הזה",
-};
+const shareNote = (outcome: ShareOutcome): string =>
+  ({
+    shared: t.result.shared,
+    cancelled: t.result.shared,
+    copied: t.result.copied,
+    failed: t.result.shareFailed,
+  })[outcome];
 
 export interface ResultScreenProps {
   readonly bundle: SavedBundle;
@@ -140,9 +142,9 @@ export function ResultScreen({
   function appButtonOf(event: CalendarEventItem): AppButton | undefined {
     const app = appForEvent(event);
     if (!app || hiddenApps.includes(app)) return undefined;
-    if (app === "stepbylearn") return { text: "תוכנית לימוד ב-StepByLearn", href: stepByLearnLink(event) };
+    if (app === "stepbylearn") return { text: t.event.studyPlan, href: stepByLearnLink(event) };
     const href = azKavanuLink(event);
-    return href ? { text: "קביעה באז קבענו", href } : undefined;
+    return href ? { text: t.event.meeting, href } : undefined;
   }
 
   function taskCalendarActions(task: ChecklistTaskItem) {
@@ -159,10 +161,10 @@ export function ResultScreen({
         disabled={adds.isBusy || missing.length === 0}
         onClick={() => void adds.add(missing)}
       >
-        {adds.isBusy ? "רגע, מוסיף…" : missing.length === 0 ? "הכול ביומן" : "הוסף הכול ליומן"}
+        {adds.isBusy ? t.result.adding : missing.length === 0 ? t.result.allAdded : t.result.addAll}
       </button>
       <button type="button" className="mt-1 w-full py-2 text-sm font-medium text-accent" onClick={() => addByFile(events, bundle.title)}>
-        או כקובץ (<bdi>.ics</bdi>)
+        {t.result.orFile}
       </button>
     </>
   );
@@ -170,10 +172,10 @@ export function ResultScreen({
   const fileFooter = events.length > 1 && (
     <>
       <button type="button" className="btn-outline" onClick={() => addByFile(events, bundle.title)}>
-        הכול יחד בקובץ יומן, עם התזכורות
+        {t.result.allInOneFile}
       </button>
       <p className="mt-1.5 text-center text-sm text-muted">
-        {opensFiles() ? "נפתח ביומן של הטלפון" : "הקובץ יורד, ופותחים אותו כדי להוסיף ליומן"}
+        {opensFiles() ? t.result.fileOpens : t.result.fileDownloads}
       </p>
     </>
   );
@@ -189,23 +191,23 @@ export function ResultScreen({
           disabled={!checklist}
           onClick={() => void shareText(checklist).then(setShareOutcome)}
         >
-          שתף לוואטסאפ
+          {t.result.share}
         </button>
         {hasKandone && open.length > 1 && (
           <a href={kandoneLink(bundle, open)} target="_blank" rel="noreferrer" className="btn-outline min-h-12 px-2">
-            {open.length > MAX_KANDONE_TASKS ? `${MAX_KANDONE_TASKS} הראשונות` : "הכול"} ל-KanDOne
+            {open.length > MAX_KANDONE_TASKS ? t.result.firstToKandone(MAX_KANDONE_TASKS) : t.result.allToKandone}
           </a>
         )}
       </div>
       <p role="status" className="mt-1.5 text-center text-sm text-muted">
-        {checklist ? SHARE_NOTES[shareOutcome] : "הכול בוצע"}
+        {checklist ? shareNote(shareOutcome) : t.bundle.allDone}
       </p>
     </>
   );
   const toBuy = shoppingMessage(shopping);
   const shoppingFooter = (
     <button type="button" className="btn" disabled={!toBuy} onClick={() => void shareText(toBuy).then(setShareOutcome)}>
-      {!toBuy ? "הכול נקנה" : shareOutcome === "copied" ? "הרשימה הועתקה" : "שתף לוואטסאפ"}
+      {!toBuy ? t.result.allBought : shareOutcome === "copied" ? t.result.listCopied : t.result.share}
     </button>
   );
   const footers: Readonly<Record<Tab, ReactNode>> = {
@@ -216,23 +218,20 @@ export function ResultScreen({
   };
 
   const tabs: readonly (readonly [name: Tab, label: string])[] = [
-    ["events", `יומן (${events.length})`],
-    ["tasks", `משימות (${tasks.length})`],
-    ...(shopping.length > 0 ? ([["shopping", `קניות (${shopping.length})`]] as const) : []),
-    ...(contacts.length > 0 ? ([["contacts", `אנשי קשר (${contacts.length})`]] as const) : []),
+    ["events", t.result.events(events.length)],
+    ["tasks", t.result.tasks(tasks.length)],
+    ...(shopping.length > 0 ? ([["shopping", t.result.shopping(shopping.length)]] as const) : []),
+    ...(contacts.length > 0 ? ([["contacts", t.result.contacts(contacts.length)]] as const) : []),
   ];
   const hasUntagged = ![...events, ...tasks].every(isTagged);
 
   const notes = [
-    bundle.skipped > 0 &&
-      (bundle.skipped === 1
-        ? "פריט אחד חזר בלי תאריך או כותרת, ולא נכלל כאן."
-        : `${bundle.skipped} פריטים חזרו בלי תאריך או כותרת, ולא נכללו כאן.`),
-    unreadPages > 0 && `ה-PDF ארוך: ${unreadPages} העמודים האחרונים לא נקראו.`,
+    bundle.skipped > 0 && t.result.skipped(bundle.skipped),
+    unreadPages > 0 && t.result.unreadPages(unreadPages),
   ].filter((note) => note !== false);
 
   return (
-    <Page title="מה מצאתי" onBack={onBack} footer={footers[tab]}>
+    <Page title={t.result.title} onBack={onBack} footer={footers[tab]}>
       <div role="tablist" className="grid auto-cols-auto grid-flow-col bg-card">
         {tabs.map(([name, label]) => (
           <button
@@ -261,7 +260,7 @@ export function ResultScreen({
         ))}
         {family.length > 0 && hasUntagged && (tab === "events" || tab === "tasks") && (
           <div data-guide="family" className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted">של מי ההודעה?</span>
+            <span className="text-sm text-muted">{t.result.whose}</span>
             {family.map((child) => (
               <button
                 key={child.id}
@@ -288,9 +287,9 @@ export function ResultScreen({
           ))}
         {tab === "events" && isTrip(bundle) && !hiddenApps.includes("appmytrip") && (
           <div className="card">
-            <p>נראה שזה טיול. אפשר לבנות ממנו תוכנית לפי ימים.</p>
+            <p>{t.result.trip}</p>
             <a href={appMyTripLink(bundle, message)} target="_blank" rel="noreferrer" className="btn-outline mt-2">
-              תכנון ב-AppMyTrip
+              {t.result.planTrip}
             </a>
           </div>
         )}
@@ -322,7 +321,7 @@ export function ResultScreen({
               </EventCard>
             ),
           )}
-        {tab === "events" && events.length === 0 && !changes.some(savedEventOf) && <p className="py-8 text-center text-muted">אין כאן אירועים</p>}
+        {tab === "events" && events.length === 0 && !changes.some(savedEventOf) && <p className="py-8 text-center text-muted">{t.result.noEvents}</p>}
         {tab === "tasks" && (
           <TaskList
             bundle={bundle}
@@ -333,7 +332,7 @@ export function ResultScreen({
             kandoneLink={hasKandone ? (task) => kandoneLink(bundle, [task]) : undefined}
           />
         )}
-        {tab === "tasks" && tasks.length === 0 && <p className="py-8 text-center text-muted">אין כאן משימות</p>}
+        {tab === "tasks" && tasks.length === 0 && <p className="py-8 text-center text-muted">{t.result.noTasks}</p>}
         {tab === "shopping" && (
           <ShoppingList
             items={shopping}

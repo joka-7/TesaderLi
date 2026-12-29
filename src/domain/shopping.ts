@@ -1,20 +1,8 @@
 /** Shopping lists: grouping, prices and their total. */
 
+import { t } from "../i18n";
 import { normalize } from "./deduplicator";
 import { DEPARTMENTS, type Department, type KnownPrice, type ShoppingItem } from "./models";
-
-export const DEPARTMENT_NAMES: Readonly<Record<Department, string>> = {
-  produce: "פירות וירקות",
-  bakery: "לחם ומאפים",
-  dairy: "חלב וביצים",
-  meat: "בשר ודגים",
-  pantry: "מזווה",
-  frozen: "קפואים",
-  drinks: "שתייה",
-  cleaning: "ניקיון ובית",
-  pharmacy: "היגיינה ופארם",
-  other: "שונות",
-};
 
 export interface DepartmentGroup {
   readonly department: Department;
@@ -59,7 +47,7 @@ export function totalOf(items: readonly ShoppingItem[]): ShoppingTotal {
 /** "12.90 ₪", "85 ₪" */
 export function shekels(cost: number): string {
   const rounded = Math.round(cost * 100) / 100;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(2)} ₪`;
+  return t.shopping.shekels(Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(2));
 }
 
 /** Same thing, same unit: a kilo of tomatoes and one tomato have two prices. */

@@ -1,13 +1,8 @@
-import type { AddState } from "../../domain/calendarAdds";
 import type { CalendarEventItem } from "../../domain/models";
 import { minutesBeforeStart, upcomingReminders } from "../../domain/reminders";
+import { t } from "../../i18n";
 import type { CalendarAdds } from "../useCalendarAdds";
 import { Alert } from "./Alert";
-
-const BUTTON_TEXTS: Readonly<Record<Exclude<AddState, "added">, string>> = {
-  new: "הוסף ליומן",
-  changed: "עדכן ביומן",
-};
 
 /** "Add all" sits at the bottom of the screen; the event it failed on may be out of sight. */
 function bringIntoView(element: HTMLElement | null): void {
@@ -27,11 +22,11 @@ export function AccountActions({ event, adds }: AccountActionsProps) {
   return (
     <>
       {hasReminderAfterStart && (
-        <p className="mt-1.5 text-sm text-muted">תזכורת ביום האירוע עצמו לא עוברת ליומן המחובר.</p>
+        <p className="mt-1.5 text-sm text-muted">{t.calendar.noLateReminder}</p>
       )}
       {adds.calendars.length > 1 && (
         <label className="mt-2.5 flex items-center gap-2">
-          <span className="text-sm text-muted">יומן</span>
+          <span className="text-sm text-muted">{t.calendar.calendar}</span>
           <select
             className="field min-w-0 flex-1"
             value={adds.calendarOf(event)}
@@ -49,7 +44,7 @@ export function AccountActions({ event, adds }: AccountActionsProps) {
       {holding.length > 0 && (
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <p role="status" className="min-w-0 font-medium text-accent">
-            ✓ נמצא ביומן <bdi>{holding.join(", ")}</bdi>
+            {t.calendar.heldBy(holding.join(", "))}
           </p>
           {state === "added" && (
             <button
@@ -58,7 +53,7 @@ export function AccountActions({ event, adds }: AccountActionsProps) {
               onClick={() => void adds.add([event])}
               className="shrink-0 py-2 text-sm text-muted underline"
             >
-              הוסף שוב
+              {t.calendar.addAgain}
             </button>
           )}
         </div>
@@ -70,7 +65,7 @@ export function AccountActions({ event, adds }: AccountActionsProps) {
           disabled={adds.isBusy}
           onClick={() => void adds.add([event])}
         >
-          {BUTTON_TEXTS[state]}
+          {state === "new" ? t.calendar.add : t.calendar.update}
         </button>
       )}
       {adds.problem?.eventId === event.id && (

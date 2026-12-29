@@ -7,7 +7,7 @@ import {
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { readReply } from "../adapters/dispatcherExtractor";
 import { chatQuestion } from "../adapters/extractionPrompt";
 import { restoreData, type AppData, type Settings } from "../domain/appData";
@@ -17,6 +17,7 @@ import { withTried, type LessonId } from "../domain/guide";
 import type { EventChange, FoundBundle, SavedBundle, ShoppingItem } from "../domain/models";
 import { applyRules, DEFAULT_RULES } from "../domain/ruleEngine";
 import { rememberPrice, withKnownPrices } from "../domain/shopping";
+import { DEFAULT_LANGUAGE, speak, t } from "../i18n";
 import type { CalendarAccountPort } from "../ports/calendarAccountPort";
 import type { CalendarFilePort, CalendarLinkPort } from "../ports/calendarExportPort";
 import type { CloudPort } from "../ports/cloudPort";
@@ -31,6 +32,7 @@ import { NewVersionBar } from "./components/NewVersionBar";
 import { ResultScreen } from "./components/ResultScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SetupScreen } from "./components/SetupScreen";
+import { showLanguage } from "./language";
 import { useScreens } from "./screens";
 import { showTheme } from "./theme";
 import { useAppData } from "./useAppData";
@@ -38,8 +40,6 @@ import { useCalendarAccount } from "./useCalendarAccount";
 import { useCloudSync } from "./useCloudSync";
 
 const EMPTY_DRAFT: ExtractionInput = { text: "", files: [] };
-const NOTHING_FOUND = "לא מצאתי כאן אירועים, משימות, קניות או אנשי קשר.";
-const NO_DATE_FOUND = "מצאתי אירוע, אבל בלי תאריך, ולא מצאתי אירוע שמור שהוא מתאים לו. אפשר להוסיף תאריך ולנסות שוב.";
 
 export interface AppProps {
   readonly extractor: ExtractorPort;
@@ -73,6 +73,10 @@ export function App({
   const appData = useAppData(storage);
   const { data, change } = appData;
   const { bundles, children } = data;
+  const { language = DEFAULT_LANGUAGE, translateItems = false } = data.settings;
+  speak(language); // before anything below reads a text
+  useLayoutEffect(() => showLanguage(language), [language]);
+  const itemLanguage = translateItems ? { itemLanguage: language } : {};
   const reminderDefaults = data.settings.reminders ?? DEFAULT_RULES.reminders;
   const cloud = useCloudSync(cloudPort, appData);
   const [config, setConfig] = useState(loadConfig);
@@ -99,7 +103,7 @@ export function App({
     const today = israelNow(new Date()).date;
     const placed = placeUndated(found, bundles, today);
     if (placed.events.length + placed.tasks.length + placed.shopping.length + placed.contacts.length === 0) {
-      return found.undated.length > 0 ? NO_DATE_FOUND : NOTHING_FOUND;
+      return found.undated.length > 0 ? t.app.noDateFound : t.app.nothingFound;
     }
     const ruled = applyRules(placed, { ...DEFAULT_RULES, reminders: reminderDefaults });
     const changes = findChanges(ruled.events, bundles, today);
@@ -120,13 +124,14 @@ export function App({
   async function submit(input: ExtractionInput, signal: AbortSignal): Promise<string | undefined> {
     // The stored config leaves out keys still being typed; the one on screen doesn't.
     if (isConfigReady(loadConfig())) {
-      const { bundle, unreadPages } = await extractor.extract(input, { now: new Date(), children }, signal);
+      const { bundle, unreadPages } = await extractor.extract(input, { now: new Date(), children, ...itemLanguage }, signal);
       return showResult(bundle, unreadPages);
     }
     if (favorite) {
       const question = chatQuestion(input.text, input.files.length, {
         now: new Date(),
         children: children.map(({ name }) => name),
+        ...itemLanguage,
       });
       open({ name: "chat", question, fileNames: input.files.map((file) => file.name) });
     } else {
@@ -191,7 +196,7 @@ export function App({
   return (
     <>
       {hasNewVersion && canReload && <NewVersionBar onOpen={() => window.location.reload()} />}
-      {appData.saveFailed && <Alert text="לא הצלחתי לשמור בטלפון. מה שהשתנה עכשיו יימחק אחרי סגירת האפליקציה." />}
+      {appData.saveFailed && <Alert text={t.app.saveFailed} />}
       {screen.name === "setup" ? (
         <SetupScreen
           onUseKey={openAiSettings}
@@ -281,10 +286,10 @@ export function App({
       )}
       {isOffering && screen.name === "home" && !draft.text && draft.files.length === 0 && (
         <GuideCard
-          text="רוצים לנסות? שלושה צעדים על הודעה לדוגמה, חצי דקה."
+          text={t.guide.offer}
           buttons={[
-            { text: "נתחיל", onClick: () => openGuide("basics"), isMain: true },
-            { text: "לא עכשיו", onClick: () => setIsOffering(false) },
+            { text: t.guide.start, onClick: () => openGuide("basics"), isMain: true },
+            { text: t.guide.notNow, onClick: () => setIsOffering(false) },
           ]}
         />
       )}

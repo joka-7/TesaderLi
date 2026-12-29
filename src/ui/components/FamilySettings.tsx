@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Child } from "../../domain/models";
+import { t } from "../../i18n";
 import { ChildTag } from "./ChildTag";
 import { Icon } from "./Icon";
 
@@ -23,7 +24,7 @@ export function FamilySettings({ family, onChange }: FamilySettingsProps) {
   return (
     <section aria-labelledby="family" className="card">
       <h2 id="family" className="text-base font-bold">
-        ילדים
+        {t.preferences.family}
       </h2>
       {family.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -32,7 +33,7 @@ export function FamilySettings({ family, onChange }: FamilySettingsProps) {
               <ChildTag childId={child.id} family={family} />
               <button
                 type="button"
-                aria-label={`הסרת ${child.name}`}
+                aria-label={t.remove(child.name)}
                 onClick={() => onChange(family.filter(({ id }) => id !== child.id))}
                 className="p-2 text-muted"
               >
@@ -45,18 +46,16 @@ export function FamilySettings({ family, onChange }: FamilySettingsProps) {
       <form onSubmit={add} className="mt-2 flex gap-2">
         <input
           className="field min-w-0 flex-1"
-          aria-label="שם הילד או הילדה"
-          placeholder="שם"
+          aria-label={t.preferences.childName}
+          placeholder={t.preferences.name}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
         <button type="submit" disabled={!name.trim()} className="btn-outline w-auto disabled:opacity-50">
-          הוספה
+          {t.add}
         </button>
       </form>
-      <p className="mt-2 text-sm text-muted">
-        השמות עוזרים לסדר כל אירוע לילד הנכון. הם נשלחים ל-AI יחד עם ההודעה.
-      </p>
+      <p className="mt-2 text-sm text-muted">{t.preferences.familyNote}</p>
     </section>
   );
 }

@@ -12,6 +12,7 @@ import { watchForNewVersion } from "./pwa/newVersion";
 import { takeShared, type SharedInput } from "./pwa/shareInbox";
 import { App } from "./ui/App";
 import { watchInstall } from "./ui/install";
+import { showLanguage } from "./ui/language";
 import { pushScreen } from "./ui/screens";
 import { showTheme } from "./ui/theme";
 import "./ui/styles.css";
@@ -31,7 +32,9 @@ async function readShare(): Promise<SharedInput | undefined> {
 watchInstall();
 
 const storage = localStorageRepo();
-showTheme(storage.load().settings.theme);
+const { theme, language } = storage.load().settings;
+showTheme(theme);
+showLanguage(language);
 
 const initialDraft = await readShare();
 

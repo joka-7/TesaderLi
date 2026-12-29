@@ -1,3 +1,5 @@
+import { t } from "../../i18n";
+
 export interface GuideButton {
   readonly text: string;
   readonly onClick: () => void;
@@ -16,7 +18,7 @@ export interface GuideCardProps {
 export function GuideCard({ text, counter, buttons, isAtTop = false }: GuideCardProps) {
   return (
     <section
-      aria-label="הדרכה"
+      aria-label={t.guide.label}
       className={`fixed inset-x-3 z-50 mx-auto max-w-lg rounded-2xl border border-line bg-card px-4 py-3.5 shadow-xl ${isAtTop ? "top-[max(0.75rem,env(safe-area-inset-top))]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"}`}
     >
       <div role="status">

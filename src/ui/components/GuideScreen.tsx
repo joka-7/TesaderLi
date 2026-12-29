@@ -5,6 +5,7 @@ import type { LinkedApp } from "../../domain/linkedApps";
 import type { SavedBundle } from "../../domain/models";
 import { DEFAULT_RULES } from "../../domain/ruleEngine";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
+import { t } from "../../i18n";
 import { opensFiles } from "../handOver";
 import { install, useInstallState } from "../install";
 import { targetSelector, useGuideTarget } from "../useGuideTarget";
@@ -117,16 +118,16 @@ function LessonRun({ onFinished, onAction, onMenu, onClose, ...sample }: LessonR
 
   const room = cardHeight + CARD_GAP;
   const isAtTop = box !== null && box.top + box.height > window.innerHeight - room && box.top > room;
-  const exit: GuideButton = { text: "יציאה", onClick: onClose };
+  const exit: GuideButton = { text: t.guide.exit, onClick: onClose };
   const { action } = lesson;
   const buttons: readonly GuideButton[] = step
     ? step.kind === "look"
-      ? [{ text: "הבנתי", onClick: () => setIndex(index + 1), isMain: true }, exit]
+      ? [{ text: t.guide.understood, onClick: () => setIndex(index + 1), isMain: true }, exit]
       : [exit]
     : [
         ...(action ? [{ text: action.label, onClick: () => onAction(action.does), isMain: true }] : []),
-        { text: "מה עוד?", onClick: onMenu },
-        { text: "סיימתי", onClick: onClose },
+        { text: t.guide.more, onClick: onMenu },
+        { text: t.guide.finished, onClick: onClose },
       ];
   return (
     <>
@@ -149,7 +150,7 @@ function LessonRun({ onFinished, onAction, onMenu, onClose, ...sample }: LessonR
       <div ref={card}>
         <GuideCard
           text={step?.text ?? lesson.end}
-          counter={step && lesson.steps.length > 1 ? `${index + 1} מתוך ${lesson.steps.length}` : undefined}
+          counter={step && lesson.steps.length > 1 ? t.guide.counter(index + 1, lesson.steps.length) : undefined}
           buttons={buttons}
           isAtTop={isAtTop}
         />

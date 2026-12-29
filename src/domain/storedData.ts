@@ -3,6 +3,7 @@
  * of it is trusted: what can't be read is left out, and the rest is kept.
  */
 
+import { isLanguage } from "../i18n";
 import { EMPTY_DATA, THEMES, type AppData, type Settings } from "./appData";
 import { isIsoDate } from "./dates";
 import { LINKED_APPS } from "./linkedApps";
@@ -36,6 +37,7 @@ const isAmount = (value: unknown): value is number => typeof value === "number" 
 const isDate = (value: unknown): value is string => isText(value) && isIsoDate(value);
 const isHour = (value: unknown): value is string => isText(value) && isTime(value);
 
+const isYes = (value: unknown): value is true => value === true;
 const isPurpose = (value: unknown): value is EventPurpose => EVENT_PURPOSES.some((p) => p === value);
 
 /** The value under its own name, or nothing at all when it isn't valid. */
@@ -173,6 +175,8 @@ export function readSettings(value: unknown): Settings {
   return {
     ...(reminders ? { reminders } : {}),
     ...(theme ? { theme } : {}),
+    ...optional(value, "language", isLanguage),
+    ...optional(value, "translateItems", isYes),
     ...(hiddenApps.length > 0 ? { hiddenApps } : {}),
     ...optional(value, "ownCalendarId", isText),
     ...stampOf(value),

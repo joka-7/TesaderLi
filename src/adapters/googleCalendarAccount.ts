@@ -9,6 +9,7 @@ import { hash } from "../domain/deduplicator";
 import { rangeOf } from "../domain/eventRange";
 import type { CalendarEventItem } from "../domain/models";
 import { minutesBeforeStart, upcomingReminders } from "../domain/reminders";
+import { INSTALLED_NAME, t } from "../i18n";
 import {
   CalendarAccountError,
   type CalendarAccess,
@@ -28,7 +29,6 @@ const SCOPES: Readonly<Record<CalendarAccess, readonly string[]>> = {
     "https://www.googleapis.com/auth/calendar.events",
   ],
 };
-const OWN_NAME = "תסדר לי";
 const ROLES_THAT_WRITE = new Set<unknown>(["owner", "writer", "writerWithoutPrivateAccess"]);
 
 const EXPIRY_MARGIN_MS = 60_000;
@@ -90,7 +90,7 @@ function readCalendars(body: unknown): readonly WritableCalendar[] {
     const isPrimary = primary === true;
     const name = [summaryOverride, summary].find((n): n is string => typeof n === "string" && n !== "") ?? id;
     // Google names the main calendar after the account's address until it is renamed.
-    return [{ id, name: isPrimary && name === id ? "היומן הראשי" : name, isPrimary }];
+    return [{ id, name: isPrimary && name === id ? t.calendar.main : name, isPrimary }];
   });
 }
 
@@ -188,11 +188,11 @@ export function googleCalendarAccount(
     if (known && !known.ok && !isGone(known)) throw await refusal(known);
     const response = known?.ok
       ? known
-      : await call("/calendars", "POST", bearer, { summary: OWN_NAME, timeZone: TIME_ZONE });
+      : await call("/calendars", "POST", bearer, { summary: INSTALLED_NAME, timeZone: TIME_ZONE });
     if (!response.ok) throw await refusal(response);
     const { id } = ((await response.json()) ?? {}) as { id?: unknown };
     if (typeof id !== "string") throw new CalendarAccountError("refused", "The new calendar came back without an id");
-    return [{ id, name: OWN_NAME, isPrimary: false }];
+    return [{ id, name: INSTALLED_NAME, isPrimary: false }];
   }
 
   return {

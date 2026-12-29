@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_DATA } from "../../src/domain/appData";
-import { weekdayName } from "../../src/domain/dates";
+import { weekdayOf } from "../../src/domain/dates";
 import {
   LESSON_IDS,
   lessonFor,
@@ -40,7 +40,7 @@ describe("lessonFor", () => {
       const today = `2027-02-${`${day}`.padStart(2, "0")}`;
       const exam = lessonFor("basics", { ...DEVICE, today }).found.events[0];
       if (!exam) throw new Error("no sample event");
-      expect(weekdayName(exam.startDate)).toBe("יום ראשון");
+      expect(weekdayOf(exam.startDate)).toBe(0);
       expect(upcomingReminders(exam, new Date(`${today}T21:59:00Z`))).toHaveLength(2);
     }
   });

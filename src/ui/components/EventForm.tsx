@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from "react";
 import { editEvent, type EventEdit } from "../../domain/editEvent";
 import type { CalendarEventItem, Child } from "../../domain/models";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
+import { t } from "../../i18n";
 import { ChildSelect } from "./ChildSelect";
 
 export interface EventFormProps {
@@ -36,11 +37,11 @@ export function EventForm({ event, family, reminderDefaults, onSave, onCancel, o
   return (
     <form onSubmit={submit} className="card space-y-3">
       <label className="block">
-        <span className="text-sm text-muted">כותרת</span>
+        <span className="text-sm text-muted">{t.event.title}</span>
         <input className="field" required value={edit.title} onChange={(e) => change({ title: e.target.value })} />
       </label>
       <label className="block">
-        <span className="text-sm text-muted">תאריך</span>
+        <span className="text-sm text-muted">{t.event.date}</span>
         <input
           type="date"
           className="field"
@@ -57,12 +58,12 @@ export function EventForm({ event, family, reminderDefaults, onSave, onCancel, o
           checked={edit.isAllDay}
           onChange={(e) => change({ isAllDay: e.target.checked })}
         />
-        <label htmlFor={`${id}-all-day`}>כל היום</label>
+        <label htmlFor={`${id}-all-day`}>{t.allDay}</label>
       </div>
       {!edit.isAllDay && (
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
-            <span className="text-sm text-muted">התחלה</span>
+            <span className="text-sm text-muted">{t.event.start}</span>
             <input
               type="time"
               className="field"
@@ -72,7 +73,7 @@ export function EventForm({ event, family, reminderDefaults, onSave, onCancel, o
             />
           </label>
           <label className="block">
-            <span className="text-sm text-muted">סיום</span>
+            <span className="text-sm text-muted">{t.event.end}</span>
             <input
               type="time"
               className="field"
@@ -83,23 +84,23 @@ export function EventForm({ event, family, reminderDefaults, onSave, onCancel, o
         </div>
       )}
       <label className="block">
-        <span className="text-sm text-muted">מקום</span>
+        <span className="text-sm text-muted">{t.event.place}</span>
         <input className="field" value={edit.location} onChange={(e) => change({ location: e.target.value })} />
       </label>
       <label className="block">
-        <span className="text-sm text-muted">הערות</span>
+        <span className="text-sm text-muted">{t.event.notes}</span>
         <textarea className="field" rows={2} value={edit.notes} onChange={(e) => change({ notes: e.target.value })} />
       </label>
       <ChildSelect value={edit.childId} family={family} onChange={(childId) => change({ childId })} />
       <button type="submit" className="btn">
-        שמירה
+        {t.save}
       </button>
       <div className="flex justify-between">
         <button type="button" className="py-2 font-medium text-accent" onClick={onCancel}>
-          ביטול
+          {t.cancel}
         </button>
         <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
-          מחיקת האירוע
+          {t.event.remove}
         </button>
       </div>
     </form>

@@ -2,6 +2,7 @@ import type { ExternalChatProviderId } from "modeldispatcher-browser-agent";
 import { PasteExternalReply } from "modeldispatcher-react-ui";
 import { useState } from "react";
 import { chatOpening, copyText } from "../../adapters/externalChat";
+import { t } from "../../i18n";
 import { errorText, type ErrorText } from "../errorText";
 import { Alert } from "./Alert";
 import { Page } from "./Page";
@@ -39,28 +40,28 @@ export function ChatScreen({ favorite, question, fileNames, onReply, onChangeCha
       setProblem(message ? { text: message, detail: "" } : null);
     } catch (error) {
       console.error(error);
-      setProblem({ ...errorText(error), text: "זו לא התשובה שביקשנו. מעתיקים מהצ'אט את כל התשובה ומדביקים שוב." });
+      setProblem({ ...errorText(error), text: t.chat.wrongReply });
     }
   }
 
   return (
-    <Page title="צ'אט חינמי" onBack={onBack}>
+    <Page title={t.chat.title} onBack={onBack}>
       <div className="space-y-3 px-4 py-4">
         <section className="card py-4">
-          <h2 className="mb-2 text-base font-bold">1. שולחים את השאלה בצ'אט</h2>
+          <h2 className="mb-2 text-base font-bold">{t.chat.step1}</h2>
           {/* Said before the tap: after it, the chat covers this screen. */}
           <div className="mb-3 rounded-[9px] bg-note px-2.5 py-2 text-sm">
             {isPrefilled ? (
-              <p>השאלה עוברת לצ'אט וגם מועתקת. אם הוא נפתח ריק, מדביקים אותה שם.</p>
+              <p>{t.chat.prefilled}</p>
             ) : (
               <>
-                <p className="font-bold">הכפתור מעתיק את השאלה, והצ'אט נפתח ריק. שם:</p>
+                <p className="font-bold">{t.chat.empty}</p>
                 <ol className="mt-1 list-inside list-decimal space-y-0.5">
-                  <li>לוחצים לחיצה ארוכה על שורת הכתיבה.</li>
-                  <li>בוחרים "הדבקה".</li>
+                  <li>{t.chat.longPress}</li>
+                  <li>{t.chat.paste}</li>
                   {hasFiles && (
                     <li>
-                      מצרפים את הקבצים, הם לא עוברים לבד:
+                      {t.chat.attach}
                       <ul className="ps-4">
                         {fileNames.map((fileName, index) => (
                           <li key={`${fileName}-${index}`} dir="auto" className="truncate">
@@ -70,49 +71,47 @@ export function ChatScreen({ favorite, question, fileNames, onReply, onChangeCha
                       </ul>
                     </li>
                   )}
-                  <li>שולחים.</li>
+                  <li>{t.chat.sendIt}</li>
                 </ol>
               </>
             )}
           </div>
           <button type="button" className="btn" onClick={() => void openChat()}>
-            <span>
-              {isPrefilled ? "פתיחת" : "העתקת השאלה ופתיחת"} <bdi>{name}</bdi>
-            </span>
+            {isPrefilled ? t.chat.open(name) : t.chat.copyAndOpen(name)}
           </button>
           <div className="mt-1 flex justify-between gap-3 text-sm font-medium text-accent">
             <button type="button" className="py-2" onClick={() => void copy()}>
-              העתקת השאלה שוב
+              {t.chat.copyAgain}
             </button>
             <button type="button" className="py-2" onClick={onChangeChat}>
-              החלפת צ'אט
+              {t.chat.changeChat}
             </button>
           </div>
           {wasCopied !== null && (
             <p role="status" className="text-sm text-muted">
-              {wasCopied ? "✓ השאלה הועתקה, אפשר להדביק אותה בצ'אט." : "ההעתקה נחסמה בדפדפן. אפשר להעתיק את השאלה מכאן:"}
+              {wasCopied ? t.chat.copied : t.chat.copyBlocked}
             </p>
           )}
           {wasCopied === false && (
             <>
               <textarea
                 readOnly
-                aria-label="השאלה לצ'אט"
+                aria-label={t.chat.question}
                 value={question}
                 onFocus={(event) => event.target.select()}
                 className="field mt-2 h-28 text-sm"
               />
               <a href={url} target="_blank" rel="noreferrer" className="block py-2 text-sm font-medium text-accent">
-                פתיחת <bdi>{name}</bdi>
+                {t.chat.open(name)}
               </a>
             </>
           )}
         </section>
         <section className="card py-4">
           <PasteExternalReply
-            label="2. מדביקים כאן את התשובה"
-            placeholder="כל התשובה, כמו שהיא"
-            applyLabel="תסדר לי"
+            label={t.chat.step2}
+            placeholder={t.chat.replyPlaceholder}
+            applyLabel={t.sort}
             onApply={applyReply}
           />
           {problem && <Alert {...problem} />}

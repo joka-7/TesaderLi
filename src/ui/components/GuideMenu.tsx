@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { LESSON_IDS, type LessonId } from "../../domain/guide";
+import { t } from "../../i18n";
 import { Icon } from "./Icon";
 
 export interface GuideMenuProps {
@@ -28,9 +29,9 @@ export function GuideMenu({ nameOf, tried, onChoose, onClose }: GuideMenuProps) 
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="guide-menu" className="text-lg font-bold">
-          מה עוד אפשר לנסות?
+          {t.guide.menu}
         </h2>
-        <button type="button" onClick={onClose} aria-label="סגירה" className="-m-2 p-2 text-muted">
+        <button type="button" onClick={onClose} aria-label={t.close} className="-m-2 p-2 text-muted">
           <Icon name="close" />
         </button>
       </div>
@@ -43,7 +44,7 @@ export function GuideMenu({ nameOf, tried, onChoose, onClose }: GuideMenuProps) 
               className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[11px] border border-line px-3.5 py-2 text-start text-base font-medium"
             >
               {nameOf(id)}
-              {tried.includes(id) && <span className="shrink-0 text-sm text-muted">✓ ניסיתם</span>}
+              {tried.includes(id) && <span className="shrink-0 text-sm text-muted">{t.guide.tried}</span>}
             </button>
           </li>
         ))}
