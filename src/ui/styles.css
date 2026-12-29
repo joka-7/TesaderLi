@@ -176,6 +176,16 @@
   font-weight: 700;
 }
 
+/* What the guide points at; the rest of the screen is dimmed. */
+.guide-ring {
+  position: fixed;
+  z-index: 40;
+  border: 3px solid #f2b63c;
+  border-radius: 15px;
+  box-shadow: 0 0 0 200vmax rgb(5 14 26 / 0.45);
+  pointer-events: none;
+}
+
 /* A child's name. */
 .tag {
   display: inline-block;

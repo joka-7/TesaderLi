@@ -148,7 +148,7 @@ export function HomeScreen({
           </ul>
         )}
 
-        <button type="button" className="btn" disabled={busy || isEmpty} onClick={() => void submit()}>
+        <button type="button" data-guide="sort" className="btn" disabled={busy || isEmpty} onClick={() => void submit()}>
           {busy ? "רגע, קורא…" : "תסדר לי"}
         </button>
         {busy && (

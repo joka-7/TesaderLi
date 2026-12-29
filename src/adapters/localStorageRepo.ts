@@ -1,4 +1,5 @@
 import { mergeData, type AppData } from "../domain/appData";
+import { readProgress } from "../domain/guide";
 import type { SavedBundle } from "../domain/models";
 import { readAppData, readFirstVersion } from "../domain/storedData";
 import type { CalendarConnection, WritableCalendar } from "../ports/calendarAccountPort";
@@ -6,6 +7,8 @@ import type { StoragePort } from "../ports/storagePort";
 
 const KEY = "tesaderli.data";
 const CONNECTION_KEY = "tesaderli.calendar.1";
+/** Beside the data and not in it: a backup or another device has no use for it. */
+const GUIDE_KEY = "tesaderli.guide";
 /** Where the first version of the app kept things. Read, and removed once they are stored in the new place. */
 const FIRST_BUNDLES_KEY = "tesaderli.bundles.1";
 const FIRST_REMINDERS_KEY = "tesaderli.reminders.1";
@@ -67,6 +70,8 @@ export function localStorageRepo(
       if (connection) storage.setItem(CONNECTION_KEY, JSON.stringify(connection));
       else storage.removeItem(CONNECTION_KEY);
     },
+    loadGuide: () => readProgress(readKey(GUIDE_KEY)),
+    saveGuide: (progress) => storage.setItem(GUIDE_KEY, JSON.stringify(progress)),
     clear: () => storage.clear(),
   };
 }
