@@ -21,9 +21,10 @@ export function AddActions({ event, googleLink, onFile }: AddActionsProps) {
       <a href={googleLink} target="_blank" rel="noreferrer" className="btn mt-2.5">
         הוסף ליומן Google
       </a>
-      {hasReminders && (
-        <p className="mt-1.5 text-sm text-muted">שעות התזכורת שלמעלה לא עוברות ל-Google. הן נמצאות רק בקובץ.</p>
-      )}
+      <p className="mt-1.5 text-sm text-muted">
+        ב-Google התזכורת היא לפי ברירת המחדל של היומן שלך.
+        {hasReminders && " התזכורות שבחרת כאן עוברות רק בקובץ."}
+      </p>
       <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
         {opensFiles() ? "או פתיחת קובץ יומן" : "או הורדת קובץ יומן"}
         {hasReminders && ", עם התזכורות"}
