@@ -18,8 +18,8 @@
   "dependencies": {
     "@fontsource-variable/heebo": "^6.0.0",
     "@joka-07/drive-sync": "^0.3.0",
-    "modeldispatcher-browser-agent": "^0.7.5",
-    "modeldispatcher-react-ui": "^0.7.5",
+    "modeldispatcher-browser-agent": "^0.8.0",
+    "modeldispatcher-react-ui": "^0.8.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
