@@ -1,15 +1,6 @@
 import { LINKED_APPS, type LinkedApp } from "../../domain/linkedApps";
+import { isolated, t } from "../../i18n";
 import { SettingsRow } from "./SettingsRow";
-
-const APPS: Readonly<Record<LinkedApp, { readonly name: string; readonly what: string }>> = {
-  kandone: { name: "KanDOne", what: "משימות" },
-  azkavanu: { name: "אז קבענו", what: "שיעור או חברותא" },
-  stepbylearn: { name: "StepByLearn", what: "תוכנית לימוד למבחן" },
-  appmytrip: { name: "AppMyTrip", what: "תכנון טיול משפחתי" },
-};
-
-/** Keeps an English name from pulling the comma after it to its other side. */
-const isolated = (name: string): string => `\u2068${name}\u2069`;
 
 export interface LinkedAppSettingsProps {
   readonly hidden: readonly LinkedApp[];
@@ -21,17 +12,17 @@ export function LinkedAppSettings({ hidden, onChange }: LinkedAppSettingsProps) 
   const shown = LINKED_APPS.filter((app) => !hidden.includes(app));
   return (
     <SettingsRow
-      title="שליחה לאפליקציות אחרות"
-      summary={shown.length > 0 ? shown.map((app) => isolated(APPS[app].name)).join(", ") : "כבוי"}
+      title={t.preferences.apps}
+      summary={shown.length > 0 ? shown.map((app) => isolated(t.preferences.appNames[app])).join(", ") : t.preferences.appsOff}
     >
-      <p className="text-sm text-muted">כפתור מופיע רק איפה שהוא מתאים. רק לחיצה עליו מעבירה את הפרטים, ובאפליקציה השנייה מאשרים לפני שמשהו נשמר.</p>
+      <p className="text-sm text-muted">{t.preferences.appsNote}</p>
       <ul className="mt-1">
         {LINKED_APPS.map((app) => (
           <li key={app}>
             <label className="flex cursor-pointer items-center justify-between gap-3 py-2">
               <span>
-                <bdi className="font-medium">{APPS[app].name}</bdi>
-                <span className="block text-sm text-muted">{APPS[app].what}</span>
+                <bdi className="font-medium">{t.preferences.appNames[app]}</bdi>
+                <span className="block text-sm text-muted">{t.preferences.appUses[app]}</span>
               </span>
               <input
                 type="checkbox"

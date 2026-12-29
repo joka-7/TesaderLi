@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { ChecklistTaskItem, Child } from "../../domain/models";
+import { t } from "../../i18n";
 import { ChildSelect } from "./ChildSelect";
 
 export interface TaskFormProps {
@@ -30,16 +31,16 @@ export function TaskForm({ task, family, onSave, onCancel, onRemove }: TaskFormP
   return (
     <form onSubmit={submit} className="card space-y-3">
       <label className="block">
-        <span className="text-sm text-muted">משימה</span>
+        <span className="text-sm text-muted">{t.tasks.title}</span>
         <input className="field" required value={title} onChange={(event) => setTitle(event.target.value)} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-sm text-muted">עד תאריך</span>
+          <span className="text-sm text-muted">{t.tasks.dueDate}</span>
           <input type="date" className="field px-2" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
         </label>
         <label className="block">
-          <span className="text-sm text-muted">שעה</span>
+          <span className="text-sm text-muted">{t.hour}</span>
           <input
             type="time"
             className="field px-2"
@@ -51,14 +52,14 @@ export function TaskForm({ task, family, onSave, onCancel, onRemove }: TaskFormP
       </div>
       <ChildSelect value={childId} family={family} onChange={setChildId} />
       <button type="submit" className="btn">
-        שמירה
+        {t.save}
       </button>
       <div className="flex justify-between">
         <button type="button" className="py-2 font-medium text-accent" onClick={onCancel}>
-          ביטול
+          {t.cancel}
         </button>
         <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
-          מחיקת המשימה
+          {t.tasks.remove}
         </button>
       </div>
     </form>

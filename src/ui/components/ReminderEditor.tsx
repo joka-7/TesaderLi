@@ -1,6 +1,7 @@
-import { beforeLabel, daysBeforeLabel } from "../../domain/labels";
+import { daysBeforeLabel } from "../../domain/labels";
 import type { BeforeReminder, DayReminder, Reminder } from "../../domain/models";
 import { MAX_REMINDERS } from "../../domain/reminders";
+import { t } from "../../i18n";
 import { Icon } from "./Icon";
 
 const DAY_CHOICES = [0, 1, 2, 3, 4, 5, 6, 7, 14, 21, 28];
@@ -29,7 +30,7 @@ function DayFields({ reminder, onChange }: RowProps<DayReminder>) {
     <>
       <select
         className="field min-w-0 flex-1 px-2"
-        aria-label="באיזה יום"
+        aria-label={t.reminders.whichDay}
         value={reminder.daysBefore}
         onChange={(event) => onChange({ ...reminder, daysBefore: Number(event.target.value) })}
       >
@@ -42,7 +43,7 @@ function DayFields({ reminder, onChange }: RowProps<DayReminder>) {
       <input
         type="time"
         className="field w-auto px-2"
-        aria-label="באיזו שעה"
+        aria-label={t.reminders.whichHour}
         value={reminder.time}
         onChange={(event) => {
           // An emptied field keeps the last hour: a reminder always has one.
@@ -61,7 +62,7 @@ function BeforeFields({ reminder, onChange }: RowProps<BeforeReminder>) {
   return (
     <select
       className="field min-w-0 flex-1"
-      aria-label="כמה זמן לפני"
+      aria-label={t.reminders.howLongBefore}
       value={keyOf(reminder)}
       onChange={(event) => {
         const chosen = choices.find((choice) => keyOf(choice) === event.target.value);
@@ -70,7 +71,7 @@ function BeforeFields({ reminder, onChange }: RowProps<BeforeReminder>) {
     >
       {choices.map((choice) => (
         <option key={keyOf(choice)} value={keyOf(choice)}>
-          {beforeLabel(choice.amount, choice.unit)}
+          {t.reminders.before(choice.amount, choice.unit)}
         </option>
       ))}
     </select>
@@ -100,7 +101,7 @@ export function ReminderEditor({ reminders, kind, onChange }: ReminderEditorProp
             )}
             <button
               type="button"
-              aria-label="הסרת התזכורת"
+              aria-label={t.reminders.remove}
               onClick={() => onChange(reminders.filter((_, i) => i !== index))}
               className="-me-1 p-2 text-muted"
             >
@@ -115,7 +116,7 @@ export function ReminderEditor({ reminders, kind, onChange }: ReminderEditorProp
           onClick={() => onChange([...reminders, NEW_REMINDERS[kind]])}
           className="py-2 text-sm font-bold text-accent"
         >
-          + הוספת תזכורת
+          {t.reminders.add}
         </button>
       )}
     </div>

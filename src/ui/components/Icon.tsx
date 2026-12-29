@@ -28,6 +28,7 @@ export function Icon({ name, size = 22 }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      className={name === "back" ? "ltr:-scale-x-100" : undefined}
     >
       <path d={PATHS[name]} />
     </svg>

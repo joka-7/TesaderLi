@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "../../i18n";
 import { opensFiles } from "../handOver";
 import { install, useInstallState } from "../install";
 
@@ -17,9 +18,9 @@ function InstallRow() {
   if (state === "offered") {
     return (
       <Row>
-        <span>התקנה במסך הבית</span>
+        <span>{t.preferences.install}</span>
         <button type="button" className={ACTION} onClick={() => void install()}>
-          התקנה
+          {t.preferences.installAction}
         </button>
       </Row>
     );
@@ -27,40 +28,46 @@ function InstallRow() {
   return (
     <Row>
       <span className="py-3">
-        התקנה במסך הבית
+        {t.preferences.install}
         <span className="block text-sm text-muted">
           {state === "installed"
-            ? "האפליקציה מותקנת."
+            ? t.preferences.installed
             : opensFiles()
-              ? 'ב-Safari: כפתור השיתוף, ואז "הוסף למסך הבית".'
-              : 'בתפריט של הדפדפן: "התקנת האפליקציה" או "הוספה למסך הבית".'}
+              ? t.preferences.installApple
+              : t.preferences.installByHand}
         </span>
       </span>
     </Row>
   );
 }
 
-export function AppLinks() {
+export function AppLinks({ onOpenGuide }: { readonly onOpenGuide: () => void }) {
   return (
     <ul className="card divide-y divide-line py-0">
+      <Row>
+        <span>{t.preferences.guide}</span>
+        <button type="button" className={ACTION} onClick={onOpenGuide}>
+          {t.open}
+        </button>
+      </Row>
       <InstallRow />
       <Row>
-        <span>משוב במייל</span>
+        <span>{t.preferences.feedback}</span>
         <a href={FEEDBACK} className={ACTION}>
-          שליחה
+          {t.send}
         </a>
       </Row>
       <Row>
-        <span>פרטיות</span>
+        <span>{t.preferences.privacy}</span>
         <a href="/privacy.html" className={ACTION}>
-          פתיחה
+          {t.open}
         </a>
       </Row>
       <Row>
-        <span>של מי האפליקציה</span>
+        <span>{t.preferences.maker}</span>
         <span className="flex gap-5">
           <a href={WEBSITE} target="_blank" rel="noreferrer" className={ACTION}>
-            האתר
+            {t.preferences.website}
           </a>
           <a href={GITHUB} target="_blank" rel="noreferrer" className={ACTION}>
             GitHub

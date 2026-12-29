@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { groupTasks, taskDetail } from "../../domain/checklist";
 import type { ChecklistTaskItem, Child, ExtractedBundle } from "../../domain/models";
+import { t } from "../../i18n";
 import { ChildTag } from "./ChildTag";
 import { Icon } from "./Icon";
 import { TaskForm } from "./TaskForm";
@@ -49,7 +50,7 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
             />
             <span className="min-w-0">
               <span className={`block text-base font-medium ${task.completed ? "text-muted line-through" : ""}`}>
-                {task.title}
+                <bdi>{task.title}</bdi>
               </span>
               {detail && <span className="block text-sm text-muted">{detail}</span>}
             </span>
@@ -58,7 +59,7 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
           <button
             type="button"
             onClick={() => setEditedId(task.id)}
-            aria-label={`עריכת ${task.title}`}
+            aria-label={t.edit(task.title)}
             className="-me-2 shrink-0 p-2 text-muted"
           >
             <Icon name="edit" size={19} />
@@ -74,12 +75,12 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
                   onClick={() => setAddedId(isAdding ? null : task.id)}
                   className="py-2"
                 >
-                  {isAdding ? "סגירה" : "הוספה ליומן"}
+                  {isAdding ? t.close : t.tasks.toCalendar}
                 </button>
               )}
               {kandoneLink && (
                 <a href={kandoneLink(task)} target="_blank" rel="noreferrer" className="py-2">
-                  שליחה ל-KanDOne
+                  {t.tasks.toKandone}
                 </a>
               )}
             </div>

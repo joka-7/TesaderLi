@@ -51,7 +51,7 @@ export function dispatcherExtractor(
   deps: DispatcherDeps = { complete, toImages: filesToImages },
 ): ExtractorPort {
   return {
-    async extract({ text, files }, { now, children }, signal) {
+    async extract({ text, files }, { children, ...context }, signal) {
       const { images, unreadPages } = await deps.toImages(files);
       signal.throwIfAborted();
       let reply: string;
@@ -60,7 +60,7 @@ export function dispatcherExtractor(
           loadConfig(),
           [{ role: "user", content: text || "The message is in the attached images.", images }],
           {
-            systemInstruction: instructions({ now, children: children.map(({ name }) => name) }),
+            systemInstruction: instructions({ ...context, children: children.map(({ name }) => name) }),
             jsonMode: true,
             maxTokens: MAX_TOKENS,
             signal,

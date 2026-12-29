@@ -1,11 +1,12 @@
-/** Calendar arithmetic on `YYYY-MM-DD` strings, and the Hebrew way to show them. */
+/** Calendar arithmetic on `YYYY-MM-DD` strings, and how to show them. */
+
+import { t } from "../i18n";
 
 export const TIME_ZONE = "Asia/Jerusalem";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"] as const;
 
 function toUtc(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
@@ -27,22 +28,16 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / DAY_MS);
 }
 
-/** "יום רביעי", or "שבת" on its own. */
-export function weekdayName(date: string): string {
-  const name = WEEKDAYS[toUtc(date).getUTCDay()] ?? "";
-  return name === "שבת" ? name : `יום ${name}`;
-}
+/** 0 is Sunday. */
+export const weekdayOf = (date: string): number => toUtc(date).getUTCDay();
 
-/** "30.12" */
-export function shortDate(date: string): string {
-  const [, , month, day] = ISO_DATE.exec(date) ?? [];
-  return `${Number(day)}.${Number(month)}`;
-}
+const dayAndMonth = (date: string): [day: number, month: number] => [Number(date.slice(8)), Number(date.slice(5, 7))];
 
-/** "יום רביעי 30.12" */
-export function dayLabel(date: string): string {
-  return `${weekdayName(date)} ${shortDate(date)}`;
-}
+/** "30.12", "30 Dec" */
+export const shortDate = (date: string): string => t.dates.short(...dayAndMonth(date));
+
+/** "יום רביעי 30.12", "Wednesday, 30 Dec" */
+export const dayLabel = (date: string): string => t.dates.long(weekdayOf(date), ...dayAndMonth(date));
 
 /** The date and time on a clock in Israel at `instant`. */
 export function israelNow(instant: Date): { readonly date: string; readonly time: string } {

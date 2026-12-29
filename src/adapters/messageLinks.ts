@@ -4,9 +4,10 @@ import type { CalendarEventItem, ExtractedBundle } from "../domain/models";
 import { eventWhen } from "../domain/labels";
 import { internationalPhone, whatsappDigits } from "../domain/phone";
 import { plainTitle } from "../domain/ruleEngine";
+import { t } from "../i18n";
 
 /** Meetings on a screen: nowhere to drive to. */
-const ONLINE = /https?:|zoom|teams|\bmeet\b|online|זום|אונליין|מקוון|טלפונ/i;
+const ONLINE = /https?:|zoom|teams|\bmeet\b|online|en ligne|\bvisio\b|זום|אונליין|מקוון|טלפונ/i;
 
 /** Not every app reads a plus sign as a space. */
 const query = (fields: Record<string, string>): string => new URLSearchParams(fields).toString().replaceAll("+", "%20");
@@ -25,7 +26,7 @@ export function eventMessage(bundle: ExtractedBundle, event: CalendarEventItem, 
     eventWhen(event),
     event.location,
     event.notes,
-    toBring.length > 0 ? `להביא: ${toBring.map(({ title }) => title).join(", ")}` : undefined,
+    toBring.length > 0 ? t.tasks.bringList(toBring.map(({ title }) => title).join(", ")) : undefined,
   ]
     .filter((line) => line !== undefined)
     .join("\n");

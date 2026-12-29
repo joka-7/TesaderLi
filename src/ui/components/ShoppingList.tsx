@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { ShoppingItem } from "../../domain/models";
-import { amountLabel, byDepartment, DEPARTMENT_NAMES, lineCost, shekels, totalOf } from "../../domain/shopping";
+import { amountLabel, byDepartment, lineCost, shekels, totalOf } from "../../domain/shopping";
+import { t } from "../../i18n";
 
 interface ItemFormProps {
   readonly item: ShoppingItem;
@@ -31,12 +32,12 @@ function ItemForm({ item, onSave, onCancel, onRemove }: ItemFormProps) {
   return (
     <form onSubmit={submit} className="space-y-3 py-3">
       <label className="block">
-        <span className="text-sm text-muted">מוצר</span>
+        <span className="text-sm text-muted">{t.shopping.product}</span>
         <input className="field" required value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-sm text-muted">כמות{item.unit && ` (${item.unit})`}</span>
+          <span className="text-sm text-muted">{t.shopping.amount(item.unit)}</span>
           <input
             type="number"
             inputMode="decimal"
@@ -48,7 +49,7 @@ function ItemForm({ item, onSave, onCancel, onRemove }: ItemFormProps) {
           />
         </label>
         <label className="block">
-          <span className="text-sm text-muted">מחיר ל{item.unit ? `-${item.unit} אחד` : "יחידה"}, ₪</span>
+          <span className="text-sm text-muted">{t.shopping.priceOf(item.unit)}</span>
           <input
             type="number"
             inputMode="decimal"
@@ -60,16 +61,16 @@ function ItemForm({ item, onSave, onCancel, onRemove }: ItemFormProps) {
           />
         </label>
       </div>
-      <p className="text-sm text-muted">מחיר שתיקנת יישמר גם לרשימות הבאות.</p>
+      <p className="text-sm text-muted">{t.shopping.priceKept}</p>
       <button type="submit" className="btn">
-        שמירה
+        {t.save}
       </button>
       <div className="flex justify-between">
         <button type="button" className="py-2 font-medium text-accent" onClick={onCancel}>
-          ביטול
+          {t.cancel}
         </button>
         <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
-          מחיקת המוצר
+          {t.shopping.remove}
         </button>
       </div>
     </form>
@@ -78,8 +79,8 @@ function ItemForm({ item, onSave, onCancel, onRemove }: ItemFormProps) {
 
 function costText(item: ShoppingItem): string {
   const cost = lineCost(item);
-  if (cost === undefined) return "הוספת מחיר";
-  return item.isOwnPrice ? shekels(cost) : `בערך ${shekels(cost)}`;
+  if (cost === undefined) return t.shopping.addPrice;
+  return item.isOwnPrice ? shekels(cost) : t.shopping.about(shekels(cost));
 }
 
 export interface ShoppingListProps {
@@ -92,10 +93,10 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
   const [editedId, setEditedId] = useState<string | null>(null);
   const { cost, isEstimate, unpriced } = totalOf(items);
   return (
-    <>
+    <div data-guide="shopping">
       {byDepartment(items).map(({ department, items: group }) => (
         <section key={department}>
-          <h2 className="mt-4 mb-1.5 font-bold first:mt-0">{DEPARTMENT_NAMES[department]}</h2>
+          <h2 className="mt-4 mb-1.5 font-bold first:mt-0">{t.shopping.departments[department]}</h2>
           <ul className="card divide-y divide-line py-0">
             {group.map((item) =>
               item.id === editedId ? (
@@ -120,13 +121,13 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
                       onChange={() => onChange({ ...item, bought: !item.bought })}
                     />
                     <span className={`min-w-0 ${item.bought ? "text-muted line-through" : ""}`}>
-                      <span className="font-medium">{item.name}</span>{" "}
-                      <span className="text-sm text-muted">{amountLabel(item)}</span>
+                      <bdi className="font-medium">{item.name}</bdi>{" "}
+                      <bdi className="text-sm text-muted">{amountLabel(item)}</bdi>
                     </span>
                   </label>
                   <button
                     type="button"
-                    aria-label={`${item.name}: ${costText(item)}, שינוי`}
+                    aria-label={t.shopping.editItem(item.name, costText(item))}
                     onClick={() => setEditedId(item.id)}
                     className="shrink-0 py-2.5 text-sm text-accent"
                   >
@@ -138,19 +139,16 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
           </ul>
         </section>
       ))}
-      <section className="card mt-4 bg-note" aria-label="סך הכול">
+      <section className="card mt-4 bg-note" aria-label={t.shopping.total}>
         <p className="flex justify-between text-base font-bold">
-          <span>סך הכול</span>
-          <span>
-            {isEstimate && "בערך "}
-            {shekels(cost)}
-          </span>
+          <span>{t.shopping.total}</span>
+          <span>{isEstimate ? t.shopping.about(shekels(cost)) : shekels(cost)}</span>
         </p>
         <p className="mt-0.5 text-sm">
-          {isEstimate && 'מחירים עם "בערך" הם הערכה של ה-AI, ולא מחירים של חנות. '}
-          {unpriced > 0 && (unpriced === 1 ? "למוצר אחד אין מחיר." : `ל-${unpriced} מוצרים אין מחיר.`)}
+          {isEstimate && `${t.shopping.estimates} `}
+          {unpriced > 0 && t.shopping.unpriced(unpriced)}
         </p>
       </section>
-    </>
+    </div>
   );
 }

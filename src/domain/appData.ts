@@ -5,6 +5,7 @@
  */
 
 import { canonical } from "./canonical";
+import type { Language } from "../i18n";
 import type { LinkedApp } from "./linkedApps";
 import type { Child, KnownPrice, SavedBundle, Stamped } from "./models";
 import type { ReminderDefaults } from "./ruleEngine";
@@ -18,6 +19,9 @@ export type Theme = (typeof THEMES)[number];
 export interface Settings extends Stamped {
   readonly reminders?: ReminderDefaults;
   readonly theme?: Theme;
+  readonly language?: Language;
+  /** What the AI finds is written in `language`, whatever language the message is in. */
+  readonly translateItems?: boolean;
   /** Other apps the person doesn't want buttons for. */
   readonly hiddenApps?: readonly LinkedApp[];
   /** The calendar the app made for itself at Google, so that no device makes a second one. */

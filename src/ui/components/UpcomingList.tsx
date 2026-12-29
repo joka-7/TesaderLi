@@ -3,16 +3,16 @@ import { dayLabel, israelNow } from "../../domain/dates";
 import type { Child, SavedBundle } from "../../domain/models";
 import { plainTitle } from "../../domain/ruleEngine";
 import { upcomingDays, type UpcomingItem } from "../../domain/upcoming";
+import { t } from "../../i18n";
 import { ChildTag } from "./ChildTag";
 import { Choices } from "./Choices";
 
 const FIRST_DAYS = 5;
 const EVERYONE = "";
-const TASK_WORDS = { payment: "לשלם", equipment: "להביא", action: "לעשות" } as const;
 
 function whenOf(item: UpcomingItem): string {
-  if (item.kind === "task") return TASK_WORDS[item.task.category];
-  return item.event.startTime && !item.event.isAllDay ? item.event.startTime : "כל היום";
+  if (item.kind === "task") return t.tasks.words[item.task.category];
+  return item.event.startTime && !item.event.isAllDay ? item.event.startTime : t.allDayShort;
 }
 
 function whatOf(item: UpcomingItem): string {
@@ -41,20 +41,20 @@ export function UpcomingList({ bundles, family, onOpen }: UpcomingListProps) {
   return (
     <section aria-labelledby="upcoming">
       <h2 id="upcoming" className="mt-6 mb-2 text-lg font-bold">
-        בקרוב
+        {t.home.upcoming}
       </h2>
       {family.length > 0 && (
         <Choices
-          label="של מי להציג"
-          options={[{ value: EVERYONE, text: "כולם" }, ...family.map(({ id, name }) => ({ value: id, text: name }))]}
+          label={t.home.whose}
+          options={[{ value: EVERYONE, text: t.home.everyone }, ...family.map(({ id, name }) => ({ value: id, text: name }))]}
           value={childId}
           onChange={setChosen}
         />
       )}
-      {days.length === 0 && <p className="py-4 text-muted">אין כאן כלום בקרוב.</p>}
+      {days.length === 0 && <p className="py-4 text-muted">{t.home.nothingAhead}</p>}
       {shown.map(({ date, items }) => (
         <section key={date}>
-          <h3 className="mt-3.5 mb-1.5 font-bold">{date === today ? `היום, ${dayLabel(date)}` : dayLabel(date)}</h3>
+          <h3 className="mt-3.5 mb-1.5 font-bold first-letter:uppercase">{date === today ? `${t.dates.today}, ${dayLabel(date)}` : dayLabel(date)}</h3>
           <ul className="card divide-y divide-line py-0">
             {items.map((item) => {
               const itemId = item.kind === "event" ? item.event.id : item.task.id;
@@ -65,8 +65,10 @@ export function UpcomingList({ bundles, family, onOpen }: UpcomingListProps) {
                     onClick={() => onOpen(item.bundleId, itemId)}
                     className="flex w-full items-center gap-3 py-3 text-start"
                   >
-                    <span className="w-15 shrink-0 font-bold">{whenOf(item)}</span>
-                    <span className="min-w-0 flex-1 truncate">{whatOf(item)}</span>
+                    <span className="w-15 shrink-0 font-bold ltr:w-17">{whenOf(item)}</span>
+                    <span dir="auto" className="own-text min-w-0 flex-1 truncate">
+                      {whatOf(item)}
+                    </span>
                     <ChildTag childId={item.childId} family={family} />
                   </button>
                 </li>
@@ -77,7 +79,7 @@ export function UpcomingList({ bundles, family, onOpen }: UpcomingListProps) {
       ))}
       {days.length > shown.length && (
         <button type="button" onClick={() => setIsWhole(true)} className="mt-1 w-full py-2 font-medium text-accent">
-          כל מה שבהמשך
+          {t.home.whole}
         </button>
       )}
     </section>

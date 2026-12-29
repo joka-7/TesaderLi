@@ -1,3 +1,4 @@
+import type { Language } from "../i18n";
 import type { Child, FoundBundle } from "../domain/models";
 
 /** What the user handed over: text, files, or both. */
@@ -37,6 +38,8 @@ export interface ExtractionContext {
   readonly now: Date;
   /** Whom an item may be about. */
   readonly children: readonly Child[];
+  /** What to write the items in; left out for the language of the message. */
+  readonly itemLanguage?: Language;
 }
 
 /** Finds events, tasks, contacts and shopping in unstructured input. */

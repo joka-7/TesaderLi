@@ -34,6 +34,14 @@ describe("localStorageRepo", () => {
     expect([kept.bundles.length, kept.bundles.at(-1)?.id]).toEqual([200, "2"]);
   });
 
+  it("keeps the guide's progress apart from the data", () => {
+    const storage = memoryStorage();
+    const repo = localStorageRepo(storage);
+    repo.saveGuide({ isOffered: true, tried: ["basics"] });
+    expect(repo.loadGuide()).toEqual({ isOffered: true, tried: ["basics"] });
+    expect(repo.load()).toEqual(EMPTY_DATA);
+  });
+
   it("deletes everything, the AI key of the same site included", () => {
     const storage = memoryStorage();
     storage.setItem("another", "1");

@@ -7,9 +7,10 @@ import {
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
 import { ModelPicker } from "modeldispatcher-react-ui";
-import type { AppData, Settings, Theme } from "../../domain/appData";
+import { THEMES, type AppData, type Settings } from "../../domain/appData";
 import type { Child } from "../../domain/models";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
+import { DEFAULT_LANGUAGE, t } from "../../i18n";
 import type { CalendarAccount } from "../useCalendarAccount";
 import type { CloudSync } from "../useCloudSync";
 import { AppLinks } from "./AppLinks";
@@ -19,23 +20,18 @@ import { Choices } from "./Choices";
 import { DeleteData } from "./DeleteData";
 import { DriveSettings } from "./DriveSettings";
 import { FamilySettings } from "./FamilySettings";
+import { LanguageSettings } from "./LanguageSettings";
 import { LinkedAppSettings } from "./LinkedAppSettings";
 import { Page } from "./Page";
 import { ReminderSettings } from "./ReminderSettings";
 import { SettingsRow } from "./SettingsRow";
 
-const THEME_OPTIONS: readonly { readonly value: Theme; readonly text: string }[] = [
-  { value: "system", text: "לפי הטלפון" },
-  { value: "light", text: "בהיר" },
-  { value: "dark", text: "כהה" },
-];
-
 function aiSummary(config: AgentConfig, favorite: ExternalChatProviderId | null): string {
   if (isConfigReady(config)) {
     const names = config.providers.map(({ provider }) => (isKnownProvider(provider) ? PROVIDERS[provider].name : provider));
-    return `${names.join(", ")}, המפתח שמור רק בטלפון`;
+    return t.preferences.aiKeys(names.join(", "));
   }
-  return favorite ? `בלי מפתח, דרך ${EXTERNAL_CHAT_PROVIDERS[favorite].name}` : "עוד לא הוגדר";
+  return favorite ? t.preferences.aiChat(EXTERNAL_CHAT_PROVIDERS[favorite].name) : t.preferences.aiMissing;
 }
 
 export interface SettingsScreenProps {
@@ -55,6 +51,7 @@ export interface SettingsScreenProps {
   readonly cloud: CloudSync | null;
   /** `null` leaves the calendar connection out altogether. */
   readonly calendarAccount: CalendarAccount | null;
+  readonly onOpenGuide: () => void;
   readonly onDone: () => void;
 }
 
@@ -72,36 +69,36 @@ export function SettingsScreen({
   onDeleteAll,
   cloud,
   calendarAccount,
+  onOpenGuide,
   onDone,
 }: SettingsScreenProps) {
   return (
     <Page
-      title="הגדרות"
+      title={t.settings}
       onBack={onDone}
       footer={
         <button type="button" className="btn" onClick={onDone}>
-          סיום
+          {t.done}
         </button>
       }
     >
       <div className="space-y-3 px-4 py-4">
+        <LanguageSettings settings={data.settings} onChange={onSettingsChange} />
         <div className="card divide-y divide-line py-0">
-          <SettingsRow title="תזכורות" summary="מבחן וכל אירוע עם שעה">
+          <SettingsRow title={t.preferences.reminders} summary={t.preferences.remindersSummary}>
             <ReminderSettings
               defaults={reminderDefaults}
               onChange={(reminders) => onSettingsChange({ reminders })}
             />
           </SettingsRow>
-          <SettingsRow title="AI ומפתחות" summary={aiSummary(config, favorite)} isOpenAtFirst={isForAi || (!isConfigReady(config) && favorite === null)}>
-            <p className="mb-4 rounded-[9px] bg-note px-2.5 py-2 text-sm">
-              המפתח נשמר רק בטלפון הזה ונשלח רק לשירות שלו. כשיש מפתח משתמשים בו, ובלי מפתח בצ'אט המועדף.
-            </p>
+          <SettingsRow title={t.preferences.ai} summary={aiSummary(config, favorite)} isOpenAtFirst={isForAi || (!isConfigReady(config) && favorite === null)}>
+            <p className="mb-4 rounded-[9px] bg-note px-2.5 py-2 text-sm">{t.preferences.aiNote}</p>
             <ModelPicker
               config={config}
               onConfigChange={onConfigChange}
               externalChatFavorite={favorite}
               onExternalChatFavoriteChange={onFavoriteChange}
-              locale="he"
+              locale={data.settings.language ?? DEFAULT_LANGUAGE}
             />
           </SettingsRow>
           <LinkedAppSettings
@@ -112,11 +109,11 @@ export function SettingsScreen({
         <FamilySettings family={data.children} onChange={onFamilyChange} />
         <section aria-labelledby="look" className="card">
           <h2 id="look" className="mb-2 text-base font-bold">
-            מראה
+            {t.preferences.theme}
           </h2>
           <Choices
-            label="מראה"
-            options={THEME_OPTIONS}
+            label={t.preferences.theme}
+            options={THEMES.map((theme) => ({ value: theme, text: t.preferences.themes[theme] }))}
             value={data.settings.theme ?? "system"}
             onChange={(theme) => onSettingsChange({ theme })}
           />
@@ -124,7 +121,7 @@ export function SettingsScreen({
         {cloud && <DriveSettings cloud={cloud} />}
         <BackupSettings data={data} onRestore={onRestore} />
         {calendarAccount && <CalendarSettings account={calendarAccount} />}
-        <AppLinks />
+        <AppLinks onOpenGuide={onOpenGuide} />
         <DeleteData isSynced={cloud?.isOn ?? false} onDelete={onDeleteAll} />
       </div>
     </Page>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "../../i18n";
 import { Icon } from "./Icon";
 
 export interface PageProps {
@@ -18,7 +19,7 @@ export function Page({ title, logo, onBack, action, footer, children }: PageProp
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
       <header className="flex min-h-[62px] items-center gap-1 bg-bar px-4 pt-[env(safe-area-inset-top)] text-white">
         {onBack && (
-          <button type="button" onClick={onBack} aria-label="חזרה" className="-ms-2 p-2">
+          <button type="button" onClick={onBack} aria-label={t.back} className="-ms-2 p-2">
             <Icon name="back" />
           </button>
         )}

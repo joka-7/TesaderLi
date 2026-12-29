@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { t } from "../../i18n";
 
 export interface SettingsRowProps {
   readonly title: string;
@@ -22,7 +23,7 @@ export function SettingsRow({ title, summary, isOpenAtFirst = false, children }:
           <span className="block text-base font-bold">{title}</span>
           <span className="block text-sm text-muted">{summary}</span>
         </span>
-        <span className="shrink-0 font-bold text-accent">{isOpen ? "סגירה" : "שינוי"}</span>
+        <span className="shrink-0 font-bold text-accent">{isOpen ? t.close : t.change}</span>
       </button>
       {isOpen && <div className="pb-3">{children}</div>}
     </div>

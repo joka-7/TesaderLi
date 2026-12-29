@@ -1,4 +1,5 @@
 import type { ReminderDefaults } from "../../domain/ruleEngine";
+import { t } from "../../i18n";
 import { ReminderEditor } from "./ReminderEditor";
 
 export interface ReminderSettingsProps {
@@ -9,10 +10,10 @@ export interface ReminderSettingsProps {
 export function ReminderSettings({ defaults, onChange }: ReminderSettingsProps) {
   return (
     <>
-      <p className="text-sm text-muted">שינוי כאן חל על הודעות חדשות. באירוע שכבר נמצא משנים על הכרטיס שלו.</p>
-      <h3 className="mt-3 mb-1.5 font-medium">מבחן</h3>
+      <p className="text-sm text-muted">{t.preferences.remindersNote}</p>
+      <h3 className="mt-3 mb-1.5 font-medium">{t.preferences.exam}</h3>
       <ReminderEditor reminders={defaults.exam} kind="day" onChange={(exam) => onChange({ ...defaults, exam })} />
-      <h3 className="mt-2 mb-1.5 font-medium">כל אירוע אחר עם שעה</h3>
+      <h3 className="mt-2 mb-1.5 font-medium">{t.preferences.timed}</h3>
       <ReminderEditor reminders={defaults.timed} kind="before" onChange={(timed) => onChange({ ...defaults, timed })} />
     </>
   );

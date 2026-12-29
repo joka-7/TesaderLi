@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { bundleCaption, tasksLeftLabel } from "../../domain/labels";
 import type { Child, SavedBundle } from "../../domain/models";
 import type { ExtractionInput } from "../../ports/extractorPort";
+import { t } from "../../i18n";
 import { errorText, type ErrorText } from "../errorText";
 import { Alert } from "./Alert";
 import { Icon, type IconProps } from "./Icon";
@@ -9,14 +10,14 @@ import { Page } from "./Page";
 import { UpcomingList } from "./UpcomingList";
 
 const PICKERS: readonly {
-  readonly label: string;
+  readonly name: "image" | "camera" | "pdf";
   readonly icon: IconProps["name"];
   readonly accept: string;
   readonly camera?: true;
 }[] = [
-  { label: "תמונה", icon: "image", accept: "image/*" },
-  { label: "צילום", icon: "camera", accept: "image/*", camera: true },
-  { label: "PDF", icon: "pdf", accept: "application/pdf" },
+  { name: "image", icon: "image", accept: "image/*" },
+  { name: "camera", icon: "camera", accept: "image/*", camera: true },
+  { name: "pdf", icon: "pdf", accept: "application/pdf" },
 ];
 
 export interface HomeScreenProps {
@@ -75,45 +76,45 @@ export function HomeScreen({
 
   return (
     <Page
-      title="תסדר לי"
+      title={t.appName}
       logo="/icons/pwa-192x192.png"
       action={
-        <button type="button" onClick={onOpenSettings} aria-label="הגדרות" className="-me-2 p-2">
+        <button type="button" onClick={onOpenSettings} aria-label={t.settings} className="-me-2 p-2">
           <Icon name="settings" />
         </button>
       }
     >
       {onSync && (
         <div className="flex items-center justify-between gap-3 bg-note px-4 text-sm">
-          יש שינויים שעוד לא ב-Google Drive
+          {t.home.unsynced}
           <button type="button" onClick={onSync} className="-me-2 min-h-11 px-2 font-bold text-accent">
-            סנכרון
+            {t.home.sync}
           </button>
         </div>
       )}
       <div className="px-4 py-5">
         <label htmlFor="message" className="mb-3 block text-[22px] leading-tight font-bold">
-          מה לסדר לך?
+          {t.home.question}
         </label>
         <textarea
           id="message"
           value={draft.text}
           onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
-          placeholder="מדביקים הודעה, או כותבים משימות ורשימת קניות במילים שלך"
+          placeholder={t.home.placeholder}
           disabled={busy}
           className="card block h-32 w-full resize-none text-base placeholder:text-muted"
         />
 
         <div className="my-3 grid grid-cols-3 gap-2">
-          {PICKERS.map(({ label, icon, accept, camera }) => (
+          {PICKERS.map(({ name, icon, accept, camera }) => (
             <label
-              key={label}
+              key={name}
               className="card flex cursor-pointer flex-col items-center gap-1 font-medium has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
               <span className="text-accent">
                 <Icon name={icon} size={26} />
               </span>
-              {label}
+              {name === "pdf" ? "PDF" : t.home[name]}
               <input
                 type="file"
                 accept={accept}
@@ -128,16 +129,16 @@ export function HomeScreen({
         </div>
 
         {draft.files.length > 0 && (
-          <ul className="mb-3 space-y-1.5" aria-label="קבצים שצורפו">
+          <ul className="mb-3 space-y-1.5" aria-label={t.home.files}>
             {draft.files.map((file, index) => (
               <li key={`${file.name}-${file.lastModified}-${index}`} className="card flex items-center gap-2 py-1.5">
-                <span dir="auto" className="min-w-0 flex-1 truncate">
+                <span dir="auto" className="own-text min-w-0 flex-1 truncate">
                   {file.name}
                 </span>
                 <button
                   type="button"
                   disabled={busy}
-                  aria-label={`הסרת ${file.name}`}
+                  aria-label={t.remove(file.name)}
                   onClick={() => onDraftChange({ ...draft, files: draft.files.filter((f) => f !== file) })}
                   className="-me-2 p-2 text-muted"
                 >
@@ -148,8 +149,8 @@ export function HomeScreen({
           </ul>
         )}
 
-        <button type="button" className="btn" disabled={busy || isEmpty} onClick={() => void submit()}>
-          {busy ? "רגע, קורא…" : "תסדר לי"}
+        <button type="button" data-guide="sort" className="btn" disabled={busy || isEmpty} onClick={() => void submit()}>
+          {busy ? t.home.reading : t.sort}
         </button>
         {busy && (
           <button
@@ -157,7 +158,7 @@ export function HomeScreen({
             className="mt-1 w-full py-2 font-medium text-accent"
             onClick={() => request.current?.abort()}
           >
-            ביטול
+            {t.cancel}
           </button>
         )}
         {problem && <Alert {...problem} />}
@@ -167,7 +168,7 @@ export function HomeScreen({
         {bundles.length > 0 && (
           <section aria-labelledby="previous">
             <h2 id="previous" className="mt-6 mb-2 text-lg font-bold">
-              סידורים קודמים
+              {t.home.previous}
             </h2>
             <ul className="space-y-2.5">
               {bundles.map((bundle) => (
@@ -178,7 +179,9 @@ export function HomeScreen({
                     className="card flex w-full items-center justify-between gap-3 text-start"
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-bold">{bundle.title}</span>
+                      <span dir="auto" className="own-text block truncate text-base font-bold">
+                        {bundle.title}
+                      </span>
                       <span className="block text-sm text-muted">{bundleCaption(bundle, new Date())}</span>
                     </span>
                     <span className="shrink-0 text-sm text-muted">{tasksLeftLabel(bundle)}</span>
@@ -189,9 +192,9 @@ export function HomeScreen({
           </section>
         )}
         <p className="mt-4 text-sm text-muted">
-          באנדרואיד, אחרי הוספה למסך הבית, אפשר גם לשתף לכאן ישר מוואטסאפ.{" "}
+          {t.home.shareHint}{" "}
           <a href="/privacy.html" className="font-medium whitespace-nowrap text-accent">
-            פרטיות
+            {t.home.privacy}
           </a>
         </p>
       </div>

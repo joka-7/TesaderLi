@@ -7,10 +7,12 @@ import { googleCalendarAccount } from "./adapters/googleCalendarAccount";
 import { googleCalLink } from "./adapters/googleCalLink";
 import { icsExporter } from "./adapters/icsExporter";
 import { localStorageRepo } from "./adapters/localStorageRepo";
+import { shouldOffer } from "./domain/guide";
 import { watchForNewVersion } from "./pwa/newVersion";
 import { takeShared, type SharedInput } from "./pwa/shareInbox";
 import { App } from "./ui/App";
 import { watchInstall } from "./ui/install";
+import { showLanguage } from "./ui/language";
 import { pushScreen } from "./ui/screens";
 import { showTheme } from "./ui/theme";
 import "./ui/styles.css";
@@ -30,12 +32,29 @@ async function readShare(): Promise<SharedInput | undefined> {
 watchInstall();
 
 const storage = localStorageRepo();
-showTheme(storage.load().settings.theme);
+const { theme, language } = storage.load().settings;
+showTheme(theme);
+showLanguage(language);
 
 const initialDraft = await readShare();
 
-const isFirstRun = !isConfigReady(loadConfig()) && loadExternalChatFavorite() === null;
-if (isFirstRun && window.history.state === null) pushScreen({ name: "setup" });
+/** Made once. Where that can't be remembered it isn't made, or it would come back at every visit. */
+function offerGuide(isAiReady: boolean): boolean {
+  const progress = storage.loadGuide();
+  const cameForSomething = initialDraft !== undefined || window.history.state !== null;
+  if (!shouldOffer({ data: storage.load(), progress, isAiReady, cameForSomething })) return false;
+  try {
+    storage.saveGuide({ ...progress, isOffered: true });
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
+const isAiReady = isConfigReady(loadConfig()) || loadExternalChatFavorite() !== null;
+const isGuideOffered = offerGuide(isAiReady);
+if (!isGuideOffered && !isAiReady && window.history.state === null) pushScreen({ name: "setup" });
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
 const cloud = googleClientId ? driveCloud({ clientId: googleClientId }) : null;
@@ -59,6 +78,7 @@ createRoot(root).render(
       calendarFile={icsExporter}
       cloud={cloud}
       calendarAccount={calendarAccount}
+      isGuideOffered={isGuideOffered}
       {...(import.meta.env.PROD && "serviceWorker" in navigator ? { watchForNewVersion } : {})}
       {...(initialDraft ? { initialDraft } : {})}
     />

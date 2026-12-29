@@ -1,7 +1,6 @@
+import { t } from "../i18n";
 import type { CalendarEventItem, ChecklistTaskItem } from "./models";
 import type { ReminderDefaults } from "./ruleEngine";
-
-const PREFIX = { payment: "לשלם: ", equipment: "להביא: ", action: "" } as const;
 
 /** A dated task as a calendar event, or `undefined` for one with no date. */
 export function taskEvent(task: ChecklistTaskItem, { timed }: ReminderDefaults): CalendarEventItem | undefined {
@@ -9,7 +8,7 @@ export function taskEvent(task: ChecklistTaskItem, { timed }: ReminderDefaults):
   if (!dueDate) return undefined;
   return {
     id: `task-${task.id}`,
-    title: `${PREFIX[task.category]}${task.title}`,
+    title: `${t.tasks.calendarTitle[task.category]}${task.title}`,
     category: "general",
     startDate: dueDate,
     endDate: dueDate,

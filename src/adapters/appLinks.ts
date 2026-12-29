@@ -9,6 +9,7 @@ import { rangeOf } from "../domain/eventRange";
 import { eventWhen } from "../domain/labels";
 import type { CalendarEventItem, ChecklistTaskItem, ExtractedBundle } from "../domain/models";
 import { plainTitle } from "../domain/ruleEngine";
+import { t } from "../i18n";
 
 const KANDONE = "https://kan-done.vercel.app/";
 const AZ_KAVANU = "https://kavanu-yahad.vercel.app/";
@@ -66,11 +67,11 @@ export function stepByLearnLink(exam: CalendarEventItem): string {
   const material = line(exam.notes ?? "", MAX_BACKGROUND);
   const topic = material ? `${material} (${title})` : title;
   const isTooLong = topic.length > MAX_TOPIC;
-  const when = `לקראת מבחן ב${dayLabel(exam.startDate)}.${exam.startDate.slice(0, 4)}.`;
+  const when = t.handOff.examOn(dayLabel(exam.startDate), exam.startDate.slice(0, 4));
   return link(STEP_BY_LEARN, {
     course: "1",
     topic: line(isTooLong ? title : topic, MAX_TOPIC),
-    background: (isTooLong ? `${when} החומר: ${material}` : when).slice(0, MAX_BACKGROUND),
+    background: (isTooLong ? `${when} ${t.handOff.material(material)}` : when).slice(0, MAX_BACKGROUND),
   });
 }
 

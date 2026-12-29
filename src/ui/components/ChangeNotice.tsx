@@ -1,12 +1,7 @@
-import { differences, type Difference } from "../../domain/eventChanges";
+import { differences } from "../../domain/eventChanges";
 import type { CalendarEventItem, EventChange } from "../../domain/models";
 import { plainTitle } from "../../domain/ruleEngine";
-
-const TEXTS: Readonly<Record<Difference["what"], { readonly changed: string; readonly update: string }>> = {
-  date: { changed: "והתאריך השתנה", update: "עדכון התאריך" },
-  time: { changed: "והשעה השתנתה", update: "עדכון השעה" },
-  place: { changed: "והמקום השתנה", update: "עדכון המקום" },
-};
+import { t } from "../../i18n";
 
 export interface ChangeNoticeProps {
   readonly change: EventChange;
@@ -25,10 +20,10 @@ export function ChangeNotice({ change, saved, event, onUpdate, onKeepBoth, onOpe
   if (change.answer === "updated") {
     return (
       <div role="status" className="card border-note-line bg-note">
-        <p className="font-bold">"{plainTitle(saved)}" עודכן כאן.</p>
-        <p>אם הוא כבר ביומן שלך, צריך לתקן אותו שם.</p>
+        <p className="font-bold">{t.changes.updated(plainTitle(saved))}</p>
+        <p>{t.changes.fixCalendar}</p>
         <button type="button" onClick={onOpenSaved} className="-mb-1 py-2 font-bold text-accent">
-          לאירוע המעודכן
+          {t.changes.openSaved}
         </button>
       </div>
     );
@@ -36,21 +31,21 @@ export function ChangeNotice({ change, saved, event, onUpdate, onKeepBoth, onOpe
   const found = event ? differences(saved, event) : [];
   const [first] = found;
   if (change.answer !== "open" || !first) return null;
-  const isOne = found.length === 1;
+  const texts = found.length === 1 ? t.changes.what[first.what] : t.changes.several;
   return (
-    <section aria-label="שינוי באירוע שמור" className="card border-note-line bg-note">
+    <section aria-label={t.changes.label} className="card border-note-line bg-note">
       <h2 className="font-bold">
-        "{plainTitle(saved)}" כבר נמצא אצלך, {isOne ? TEXTS[first.what].changed : "והפרטים השתנו"}
+        {t.changes.known(plainTitle(saved), texts.changed)}
       </h2>
       {found.map(({ what, before, after }) => (
-        <p key={what}>{before ? `היה ${before}, ועכשיו ${after}.` : `עכשיו ${after}.`}</p>
+        <p key={what}>{before ? t.changes.was(before, after) : t.changes.now(after)}</p>
       ))}
       <div className="mt-2.5 grid grid-cols-2 gap-2">
         <button type="button" className="btn-outline px-2" onClick={onUpdate}>
-          {isOne ? TEXTS[first.what].update : "עדכון הפרטים"}
+          {texts.update}
         </button>
         <button type="button" className="btn-outline px-2" onClick={onKeepBoth}>
-          להשאיר את שניהם
+          {t.changes.keepBoth}
         </button>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../../i18n";
 import type { CalendarAccess } from "../../ports/calendarAccountPort";
 import { errorText, type ErrorText } from "../errorText";
 import type { CalendarAccount } from "../useCalendarAccount";
@@ -45,57 +46,57 @@ export function CalendarSettings({ account }: CalendarSettingsProps) {
       }}
     >
       <summary className="cursor-pointer py-3.5 font-bold">
-        חיבור ליומן Google <span className="ms-1 rounded-full bg-note px-2 py-0.5 text-xs font-medium">ניסיוני</span>
+        {t.calendar.title} <span className="ms-1 rounded-full bg-note px-2 py-0.5 text-xs font-medium">{t.calendar.experimental}</span>
       </summary>
       <div className="pb-4">
         {connection ? (
           <>
             <p>
-              מחובר{owner && <>: <bdi className="break-all">{owner}</bdi></>}
+              {t.account.connected}{owner && <>: <bdi className="break-all">{owner}</bdi></>}
             </p>
             <p className="mt-1 text-sm text-muted">
               {connection.access === "own"
-                ? 'אירועים נכנסים בלחיצה אחת ליומן "תסדר לי" שלך, עם התזכורות שבחרת.'
+                ? t.calendar.own
                 : connection.calendars.length === 1
-                  ? "אירועים ייכנסו ליומן אחד, עם התזכורות."
-                  : `אפשר לבחור על כל אירוע לאיזה מ-${connection.calendars.length} היומנים להוסיף אותו, עם התזכורות.`}
+                  ? t.calendar.single
+                  : t.calendar.several(connection.calendars.length)}
             </p>
             <div className="mt-2 flex justify-between text-sm">
               <button type="button" disabled={busy} className="py-2 font-medium text-accent" onClick={() => void connect("all")}>
-                {busy ? "רגע…" : connection.access === "own" ? "לבחור גם יומנים קיימים" : "רענון רשימת היומנים"}
+                {busy ? t.wait : connection.access === "own" ? t.calendar.alsoExisting : t.calendar.refresh}
               </button>
               <button type="button" className="py-2 font-medium text-alert-ink" onClick={() => void disconnect()}>
-                ניתוק
+                {t.account.disconnect}
               </button>
             </div>
           </>
         ) : (
           <>
             <p className="text-sm text-muted">
-              אחרי התחברות "הוסף ליומן" שומר את האירוע בלחיצה אחת, עם התזכורות שבחרת כאן. בלי להתחבר הכול ממשיך לעבוד כרגיל.
+              {t.calendar.note}
             </p>
             <button type="button" className="btn mt-3" disabled={busy} onClick={() => void connect("own")}>
-              {busy ? "רגע…" : "ליומן חדש בשם תסדר לי"}
+              {busy ? t.wait : t.calendar.connectOwn}
             </button>
-            <p className="mt-1.5 text-sm text-muted">האפליקציה יוצרת יומן משלה, ולא רואה את היומנים האחרים.</p>
+            <p className="mt-1.5 text-sm text-muted">{t.calendar.ownNote}</p>
             <button type="button" className="btn-outline mt-3" disabled={busy} onClick={() => void connect("all")}>
-              ליומנים שכבר יש לי
+              {t.calendar.connectExisting}
             </button>
             <p className="mt-1.5 text-sm text-muted">
-              האפליקציה תבקש לראות את רשימת היומנים ולערוך אירועים. היא רק מוסיפה אירועים שבחרת, ולא קוראת אירועים קיימים.
+              {t.calendar.existingNote}
             </p>
           </>
         )}
         {isLeftAtGoogle && (
           <p role="status" className="mt-2 rounded-[9px] bg-note px-2.5 py-2 text-sm">
-            נותק כאן. כדי לבטל את ההרשאה גם אצל Google:{" "}
+            {t.calendar.leftAtGoogle}{" "}
             <a
               href="https://myaccount.google.com/connections"
               target="_blank"
               rel="noreferrer"
               className="font-bold text-accent"
             >
-              האפליקציות המחוברות לחשבון
+              {t.calendar.connections}
             </a>
           </p>
         )}

@@ -3,6 +3,7 @@
  * enforces a schema, and a reply pasted from a free chat can hold anything.
  */
 
+import { t } from "../i18n";
 import { isIsoDate } from "./dates";
 import { normalize } from "./deduplicator";
 import {
@@ -188,7 +189,7 @@ export function parseBundle(reply: string, children: readonly Child[] = []): Fou
   const skipped = rawEvents.length + rawTasks.length + rawContacts.length + rawShopping.length - found;
   if (found === 0 && skipped > 0) throw new InvalidReplyError("wrong-shape");
 
-  const title = readText(raw["title"]) ?? named[0]?.title ?? tasks[0]?.title ?? (shopping.length > 0 ? "רשימת קניות" : "");
+  const title = readText(raw["title"]) ?? named[0]?.title ?? tasks[0]?.title ?? (shopping.length > 0 ? t.bundle.shopping : "");
   return {
     title,
     events: named.filter(isDated),

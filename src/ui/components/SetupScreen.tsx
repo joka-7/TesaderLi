@@ -1,5 +1,6 @@
 import { EXTERNAL_CHAT_PROVIDERS, type ExternalChatProviderId } from "modeldispatcher-browser-agent";
 import { useState } from "react";
+import { t } from "../../i18n";
 import { Icon, type IconProps } from "./Icon";
 import { Page } from "./Page";
 
@@ -23,26 +24,22 @@ export interface SetupScreenProps {
 export function SetupScreen({ onUseKey, onUseChat, onBack }: SetupScreenProps) {
   const [isChoosing, setIsChoosing] = useState(false);
   return (
-    <Page title="איך להפעיל את ה-AI" onBack={onBack}>
+    <Page title={t.setup.title} onBack={onBack}>
       <div className="space-y-2.5 px-4 py-4">
-        <p className="mb-3 text-base">בפעם הראשונה בוחרים דרך אחת. אפשר להחליף אחר כך בהגדרות.</p>
+        <p className="mb-3 text-base">{t.setup.intro}</p>
         <section className="card py-4">
-          <OptionHeading icon="key" title="יש לי מפתח" />
-          <p className="mt-1.5 mb-3 text-muted">
-            <bdi>Gemini</bdi>, <bdi>OpenAI</bdi>, <bdi>Claude</bdi> או <bdi>Groq</bdi>. המפתח נשמר רק בטלפון שלך.
-          </p>
+          <OptionHeading icon="key" title={t.setup.hasKey} />
+          <p className="mt-1.5 mb-3 text-muted">{t.setup.keyText}</p>
           <button type="button" className="btn" onClick={onUseKey}>
-            הוספת מפתח
+            {t.setup.addKey}
           </button>
         </section>
         <section className="card py-4">
-          <OptionHeading icon="chat" title="אין לי מפתח" />
-          <p className="mt-1.5 mb-3 text-muted">
-            עובדים דרך צ'אט חינמי: מעתיקים את השאלה, שולחים אותה בצ'אט ומדביקים כאן את התשובה.
-          </p>
+          <OptionHeading icon="chat" title={t.setup.noKey} />
+          <p className="mt-1.5 mb-3 text-muted">{t.setup.chatText}</p>
           {isChoosing ? (
             <div>
-              <h3 className="mb-2 font-bold">באיזה צ'אט?</h3>
+              <h3 className="mb-2 font-bold">{t.setup.whichChat}</h3>
               <div className="space-y-2">
                 {Object.values(EXTERNAL_CHAT_PROVIDERS).map(({ id, name }) => (
                   <button key={id} type="button" className="btn-outline" onClick={() => onUseChat(id)}>
@@ -53,13 +50,11 @@ export function SetupScreen({ onUseKey, onUseChat, onBack }: SetupScreenProps) {
             </div>
           ) : (
             <button type="button" className="btn-outline" onClick={() => setIsChoosing(true)}>
-              המשך עם צ'אט חינמי
+              {t.setup.useChat}
             </button>
           )}
         </section>
-        <p className="px-1 text-sm text-muted">
-          ההודעה והתמונה נשלחות רק לשירות שבחרת. לאפליקציה אין שרת משלה.
-        </p>
+        <p className="px-1 text-sm text-muted">{t.setup.privacy}</p>
       </div>
     </Page>
   );
