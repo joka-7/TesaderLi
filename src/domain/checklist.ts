@@ -44,6 +44,6 @@ export function taskDetail(bundle: ExtractedBundle, task: ChecklistTaskItem): st
     const date = event?.startDate ?? task.dueDate;
     return date ? dayLabel(date) : "";
   }
-  if (task.dueDate) return `עד ${dayLabel(task.dueDate)}`;
+  if (task.dueDate) return `עד ${dayLabel(task.dueDate)}${task.dueTime ? ` ב-${task.dueTime}` : ""}`;
   return event ? `${towards(plainTitle(event))} ב${dayLabel(event.startDate)}` : "";
 }

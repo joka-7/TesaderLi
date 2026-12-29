@@ -1,42 +1,16 @@
-import type { Reminder, SavedBundle } from "../domain/models";
-import { readReminder } from "../domain/reminders";
-import type { ReminderDefaults } from "../domain/ruleEngine";
+import { mergeData, type AppData } from "../domain/appData";
+import type { SavedBundle } from "../domain/models";
+import { readAppData, readFirstVersion } from "../domain/storedData";
 import type { CalendarConnection, WritableCalendar } from "../ports/calendarAccountPort";
 import type { StoragePort } from "../ports/storagePort";
 
-/** The number is the format's version. Bump it only for a change that can't be read back, as `readReminder` does. */
-const KEY = "tesaderli.bundles.1";
-const REMINDERS_KEY = "tesaderli.reminders.1";
+const KEY = "tesaderli.data";
 const CONNECTION_KEY = "tesaderli.calendar.1";
-const MAX_BUNDLES = 50;
-
-function isSavedBundle(value: unknown): value is SavedBundle {
-  if (typeof value !== "object" || value === null) return false;
-  const { id, createdAt, title, events, tasks } = value as Record<string, unknown>;
-  return (
-    typeof id === "string" &&
-    typeof createdAt === "string" &&
-    typeof title === "string" &&
-    Array.isArray(events) &&
-    Array.isArray(tasks)
-  );
-}
-
-function readReminders(value: unknown): readonly Reminder[] {
-  return Array.isArray(value) ? value.map(readReminder).filter((r) => r !== undefined) : [];
-}
-
-function withReadReminders(bundle: SavedBundle): SavedBundle {
-  return { ...bundle, events: bundle.events.map((e) => ({ ...e, reminders: readReminders(e.reminders) })) };
-}
-
-function readReminderDefaults(value: unknown): ReminderDefaults | null {
-  if (typeof value !== "object" || value === null) return null;
-  const { exam, timed } = value as Record<string, unknown>;
-  return Array.isArray(exam) && Array.isArray(timed)
-    ? { exam: readReminders(exam), timed: readReminders(timed) }
-    : null;
-}
+/** Where the first version of the app kept things. Read, and removed once they are stored in the new place. */
+const FIRST_BUNDLES_KEY = "tesaderli.bundles.1";
+const FIRST_REMINDERS_KEY = "tesaderli.reminders.1";
+/** Browsers give a site about 5 MB; this many take well under one. */
+const MAX_BUNDLES = 200;
 
 function isCalendar(value: unknown): value is WritableCalendar {
   if (typeof value !== "object" || value === null) return false;
@@ -52,9 +26,16 @@ function readConnection(value: unknown): CalendarConnection | null {
   return last ? { calendars, lastCalendarId: last.id } : null;
 }
 
-/** Bundles in this browser only. Entries that can't be read are left out, not fatal. */
+/** What wasn't opened since the version that kept it had no times to compare, so what is already here wins. */
+function withFirstVersion(data: AppData | undefined, first: AppData): AppData {
+  if (!data) return first;
+  const isNew = ({ id }: SavedBundle): boolean => !data.bundles.some((bundle) => bundle.id === id);
+  return mergeData({ ...first, bundles: first.bundles.filter(isNew) }, data);
+}
+
+/** Everything in this browser only. Entries that can't be read are left out, not fatal. */
 export function localStorageRepo(
-  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> = localStorage,
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem" | "clear"> = localStorage,
 ): StoragePort {
   function readKey(key: string): unknown {
     try {
@@ -64,26 +45,28 @@ export function localStorageRepo(
     }
   }
 
-  function list(): readonly SavedBundle[] {
-    const parsed = readKey(KEY);
-    return Array.isArray(parsed) ? parsed.filter(isSavedBundle).map(withReadReminders) : [];
+  function load(): AppData {
+    return withFirstVersion(
+      readAppData(readKey(KEY)),
+      readFirstVersion(readKey(FIRST_BUNDLES_KEY), readKey(FIRST_REMINDERS_KEY)),
+    );
   }
 
   return {
-    list,
-    save(bundle) {
-      const saved = list();
-      const next = saved.some((b) => b.id === bundle.id)
-        ? saved.map((b) => (b.id === bundle.id ? bundle : b))
-        : [bundle, ...saved].slice(0, MAX_BUNDLES);
-      storage.setItem(KEY, JSON.stringify(next));
+    load,
+    save(data) {
+      const merged = mergeData(load(), data);
+      const kept = { ...merged, bundles: merged.bundles.slice(0, MAX_BUNDLES) };
+      storage.setItem(KEY, JSON.stringify(kept));
+      storage.removeItem(FIRST_BUNDLES_KEY);
+      storage.removeItem(FIRST_REMINDERS_KEY);
+      return kept;
     },
-    loadReminderDefaults: () => readReminderDefaults(readKey(REMINDERS_KEY)),
-    saveReminderDefaults: (defaults) => storage.setItem(REMINDERS_KEY, JSON.stringify(defaults)),
     loadConnection: () => readConnection(readKey(CONNECTION_KEY)),
     saveConnection(connection) {
       if (connection) storage.setItem(CONNECTION_KEY, JSON.stringify(connection));
       else storage.removeItem(CONNECTION_KEY);
     },
+    clear: () => storage.clear(),
   };
 }

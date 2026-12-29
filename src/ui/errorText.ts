@@ -1,4 +1,5 @@
 import { CalendarAccountError, type CalendarAccountErrorCode } from "../ports/calendarAccountPort";
+import { CloudError, type CloudErrorCode } from "../ports/cloudPort";
 import { ExtractionError, type ExtractionErrorCode } from "../ports/extractorPort";
 
 const TEXTS: Readonly<Record<ExtractionErrorCode, string>> = {
@@ -18,6 +19,16 @@ const CALENDAR_TEXTS: Readonly<Record<CalendarAccountErrorCode, string>> = {
   refused: "Google לא קיבלה את הבקשה.",
 };
 
+const CLOUD_TEXTS: Readonly<Record<CloudErrorCode, string>> = {
+  "popup-blocked": CALENDAR_TEXTS["popup-blocked"],
+  "not-completed": "ההתחברות ל-Google לא הושלמה.",
+  expired: "ההתחברות ל-Google פגה. לחיצה על סנכרון תחבר מחדש.",
+  offline: CALENDAR_TEXTS.offline,
+  "other-account":
+    "המידע בטלפון הזה סונכרן עם חשבון Google אחר, ולכן לא חיברתי אותו לחשבון הזה. אפשר להתחבר לחשבון הקודם, או לשמור גיבוי, למחוק את כל הנתונים ואז להתחבר.",
+  refused: "Google Drive לא קיבל את הבקשה. אם Google ביקשה הרשאה, צריך לסמן אותה בהתחברות.",
+};
+
 export interface ErrorText {
   readonly text: string;
   readonly detail: string;
@@ -26,5 +37,6 @@ export interface ErrorText {
 export function errorText(error: unknown): ErrorText {
   if (error instanceof ExtractionError) return { text: TEXTS[error.code], detail: error.detail };
   if (error instanceof CalendarAccountError) return { text: CALENDAR_TEXTS[error.code], detail: error.detail };
+  if (error instanceof CloudError) return { text: CLOUD_TEXTS[error.code], detail: error.detail };
   return { text: "משהו השתבש. אפשר לנסות שוב.", detail: "" };
 }

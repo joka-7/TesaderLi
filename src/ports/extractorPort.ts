@@ -1,4 +1,4 @@
-import type { ExtractedBundle } from "../domain/models";
+import type { Child, FoundBundle } from "../domain/models";
 
 /** What the user handed over: text, files, or both. */
 export interface ExtractionInput {
@@ -28,13 +28,19 @@ export class ExtractionError extends Error {
 }
 
 export interface Extraction {
-  readonly bundle: ExtractedBundle;
+  readonly bundle: FoundBundle;
   /** Pages of a long PDF that were not read. */
   readonly unreadPages: number;
 }
 
-/** Finds events and tasks in unstructured input. */
+export interface ExtractionContext {
+  readonly now: Date;
+  /** Whom an item may be about. */
+  readonly children: readonly Child[];
+}
+
+/** Finds events, tasks, contacts and shopping in unstructured input. */
 export interface ExtractorPort {
   /** Rejects with an {@link ExtractionError}, or an `AbortError` when `signal` aborts. */
-  extract(input: ExtractionInput, now: Date, signal: AbortSignal): Promise<Extraction>;
+  extract(input: ExtractionInput, context: ExtractionContext, signal: AbortSignal): Promise<Extraction>;
 }

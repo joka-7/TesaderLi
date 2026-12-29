@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InvalidReplyError, parseBundle } from "../../src/domain/parseBundle";
-import { REPLY } from "../fixtures";
+import { bundle, REPLY } from "../fixtures";
 
 const reply = (value: unknown) => JSON.stringify(value);
 const firstEvent = (fields: object) =>
@@ -34,21 +34,58 @@ describe("parseBundle", () => {
     ["a reply that was cut", REPLY.slice(0, 200), "not-json"],
     ["another object", reply({ answer: 1 }), "wrong-shape"],
     ["a list that isn't one", reply({ events: "none" }), "wrong-shape"],
-    ["only unusable items", reply({ events: [{ title: "טיול" }], tasks: [7, {}] }), "wrong-shape"],
+    ["only unusable items", reply({ events: [{ startDate: "2027-01-03" }], tasks: [7, {}] }), "wrong-shape"],
   ])("refuses %s", (_, text, reason) => {
     expect(() => parseBundle(text)).toThrow(expect.objectContaining({ name: "InvalidReplyError", reason }));
     expect(() => parseBundle(text)).toThrow(InvalidReplyError);
   });
 
-  it("counts the items it had to leave out", () => {
+  it("counts the items it had to leave out, and keeps events without a real date apart", () => {
     const result = parseBundle(
-      reply({ events: [{ title: "טיול", startDate: "2027-02-30" }, null, { title: "חוג", startDate: "2027-01-05" }] }),
+      reply({ events: [null, { title: "חוג", startDate: "2027-01-05" }, { title: "טיול", startDate: "2027-02-30" }] }),
     );
-    expect(result).toMatchObject({ skipped: 2, title: "חוג" });
+    expect(result).toMatchObject({ skipped: 1, title: "חוג", events: [{ id: "e2" }], undated: [{ id: "e3", title: "טיול" }] });
+  });
+
+  it("ties items to the family's children by name, and to no one else", () => {
+    const family = [{ id: "n", name: "נועה" }];
+    const text = reply({
+      events: [{ title: "חוג", startDate: "2027-01-05", child: " נועה " }],
+      tasks: [{ title: "ספר", child: "דני" }, { title: "מחברת", child: "נועה", dueDate: "2027-01-05", dueTime: "8:00" }],
+    });
+    const { events, tasks } = parseBundle(text, family);
+    expect(events[0]?.childId).toBe("n");
+    expect(tasks.map(({ childId, dueTime }) => [childId, dueTime])).toEqual([[undefined, undefined], ["n", "08:00"]]);
+    expect(parseBundle(text).events[0]).not.toHaveProperty("childId");
+  });
+
+  it("reads contacts, with the number as the name when there is no other", () => {
+    const { contacts } = parseBundle(
+      reply({ contacts: [{ name: "רונית", role: "מחנכת", phone: "+972 50-123-4567" }, { name: null, phone: "03-1234567" }, { phone: "7" }] }),
+    );
+    expect(contacts).toEqual([
+      { id: "c1", name: "רונית", role: "מחנכת", phone: "0501234567" },
+      { id: "c2", name: "03-123-4567", phone: "031234567" },
+    ]);
+  });
+
+  it("reads a shopping list, and survives a department or a price it doesn't know", () => {
+    const { shopping, title } = parseBundle(
+      reply({ shopping: [{ name: "עגבניות", amount: 2, unit: 'ק"ג', department: "produce", price: 7.9 }, { name: "נר", amount: "x", department: "candles", price: -1 }] }),
+    );
+    expect(title).toBe("רשימת קניות");
+    expect(shopping).toEqual([
+      { id: "s1", name: "עגבניות", amount: 2, unit: 'ק"ג', department: "produce", price: 7.9, bought: false },
+      { id: "s2", name: "נר", amount: 1, department: "other", bought: false },
+    ]);
   });
 
   it("accepts an honest nothing", () => {
-    expect(parseBundle(reply({ events: [], tasks: null }))).toEqual({ title: "", events: [], tasks: [], skipped: 0 });
+    expect(parseBundle(reply({ events: [], tasks: null }))).toEqual({
+      ...bundle(),
+      title: "",
+      undated: [],
+    });
   });
 
   it("names a bundle of tasks after its first task", () => {

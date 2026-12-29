@@ -4,15 +4,20 @@
  */
 
 import { isIsoDate } from "./dates";
+import { normalize } from "./deduplicator";
 import {
+  DEPARTMENTS,
   EVENT_CATEGORIES,
   TASK_CATEGORIES,
   type CalendarEventItem,
   type ChecklistTaskItem,
-  type EventCategory,
-  type ExtractedBundle,
-  type TaskCategory,
+  type Child,
+  type ContactItem,
+  type FoundBundle,
+  type ShoppingItem,
+  type UndatedEvent,
 } from "./models";
+import { phoneLabel, readPhone } from "./phone";
 
 export type InvalidReplyReason = "not-json" | "wrong-shape";
 
@@ -66,12 +71,23 @@ function readList(value: unknown): readonly unknown[] {
   return value;
 }
 
-function readEvent(raw: unknown, id: string): CalendarEventItem | undefined {
+function readAmount(value: unknown): number | undefined {
+  const amount = typeof value === "string" ? Number(value) : value;
+  return typeof amount === "number" && Number.isFinite(amount) && amount > 0 ? amount : undefined;
+}
+
+function readChildId(value: unknown, children: readonly Child[]): { readonly childId?: string } {
+  const name = normalize(readText(value) ?? "");
+  const child = name ? children.find((c) => normalize(c.name) === name) : undefined;
+  return child ? { childId: child.id } : {};
+}
+
+function readEvent(raw: unknown, id: string, children: readonly Child[]): CalendarEventItem | UndatedEvent | undefined {
   if (!isFields(raw)) return undefined;
   const title = readText(raw["title"]);
-  const startDate = readDate(raw["startDate"]);
-  if (!title || !startDate) return undefined;
+  if (!title) return undefined;
 
+  const startDate = readDate(raw["startDate"]);
   const endDate = readDate(raw["endDate"]);
   const startTime = readTime(raw["startTime"]);
   const endTime = readTime(raw["endTime"]);
@@ -80,33 +96,68 @@ function readEvent(raw: unknown, id: string): CalendarEventItem | undefined {
   return {
     id,
     title,
-    category: EVENT_CATEGORIES.find((c): c is EventCategory => c === raw["category"]) ?? "general",
-    startDate,
-    endDate: endDate && endDate > startDate ? endDate : startDate,
+    category: EVENT_CATEGORIES.find((c) => c === raw["category"]) ?? "general",
+    ...(startDate ? { startDate, endDate: endDate && endDate > startDate ? endDate : startDate } : {}),
     isAllDay: !startTime,
     reminders: [],
     ...(startTime ? { startTime } : {}),
     ...(startTime && endTime ? { endTime } : {}),
     ...(location ? { location } : {}),
     ...(notes ? { notes } : {}),
+    ...readChildId(raw["child"], children),
   };
 }
 
-function readTask(raw: unknown, id: string, events: readonly CalendarEventItem[]): ChecklistTaskItem | undefined {
+const isDated = (event: CalendarEventItem | UndatedEvent): event is CalendarEventItem => "startDate" in event;
+
+function readTask(
+  raw: unknown,
+  id: string,
+  events: readonly Pick<CalendarEventItem, "id" | "title">[],
+  children: readonly Child[],
+): ChecklistTaskItem | undefined {
   if (!isFields(raw)) return undefined;
   const title = readText(raw["title"]);
   if (!title) return undefined;
 
   const dueDate = readDate(raw["dueDate"]);
+  const dueTime = readTime(raw["dueTime"]);
   const eventTitle = readText(raw["event"]);
   const eventId = events.find((event) => event.title === eventTitle)?.id;
   return {
     id,
     title,
-    category: TASK_CATEGORIES.find((c): c is TaskCategory => c === raw["category"]) ?? "action",
+    category: TASK_CATEGORIES.find((c) => c === raw["category"]) ?? "action",
     completed: false,
     ...(dueDate ? { dueDate } : {}),
+    ...(dueDate && dueTime ? { dueTime } : {}),
     ...(eventId ? { eventId } : {}),
+    ...readChildId(raw["child"], children),
+  };
+}
+
+function readContact(raw: unknown, id: string): ContactItem | undefined {
+  if (!isFields(raw)) return undefined;
+  const phone = readPhone(readText(raw["phone"]) ?? "");
+  const name = readText(raw["name"]) ?? (phone && phoneLabel(phone));
+  const role = readText(raw["role"]);
+  return name ? { id, name, ...(role ? { role } : {}), ...(phone ? { phone } : {}) } : undefined;
+}
+
+function readShoppingItem(raw: unknown, id: string): ShoppingItem | undefined {
+  if (!isFields(raw)) return undefined;
+  const name = readText(raw["name"]);
+  if (!name) return undefined;
+  const unit = readText(raw["unit"]);
+  const price = readAmount(raw["price"]);
+  return {
+    id,
+    name,
+    amount: readAmount(raw["amount"]) ?? 1,
+    ...(unit ? { unit } : {}),
+    department: DEPARTMENTS.find((d) => d === raw["department"]) ?? "other",
+    ...(price ? { price } : {}),
+    bought: false,
   };
 }
 
@@ -117,19 +168,31 @@ const isPresent = <T>(item: T | undefined): item is T => item !== undefined;
  *   InvalidReplyError: the reply holds no JSON, isn't the shape that was asked
  *     for, or holds items of which none is usable.
  */
-export function parseBundle(reply: string): ExtractedBundle {
+export function parseBundle(reply: string, children: readonly Child[] = []): FoundBundle {
   const raw = readJson(reply);
-  if (!isFields(raw) || !("events" in raw || "tasks" in raw)) throw new InvalidReplyError("wrong-shape");
+  if (!isFields(raw) || !["events", "tasks", "contacts", "shopping"].some((list) => list in raw)) throw new InvalidReplyError("wrong-shape");
 
   const rawEvents = readList(raw["events"]);
   const rawTasks = readList(raw["tasks"]);
-  const events = rawEvents.map((item, index) => readEvent(item, `e${index + 1}`)).filter(isPresent);
-  const tasks = rawTasks.map((item, index) => readTask(item, `t${index + 1}`, events)).filter(isPresent);
+  const rawContacts = readList(raw["contacts"]);
+  const rawShopping = readList(raw["shopping"]);
+  const named = rawEvents.map((item, index) => readEvent(item, `e${index + 1}`, children)).filter(isPresent);
+  const tasks = rawTasks.map((item, index) => readTask(item, `t${index + 1}`, named, children)).filter(isPresent);
+  const contacts = rawContacts.map((item, index) => readContact(item, `c${index + 1}`)).filter(isPresent);
+  const shopping = rawShopping.map((item, index) => readShoppingItem(item, `s${index + 1}`)).filter(isPresent);
 
-  const found = events.length + tasks.length;
-  const skipped = rawEvents.length + rawTasks.length - found;
+  const found = named.length + tasks.length + contacts.length + shopping.length;
+  const skipped = rawEvents.length + rawTasks.length + rawContacts.length + rawShopping.length - found;
   if (found === 0 && skipped > 0) throw new InvalidReplyError("wrong-shape");
 
-  const title = readText(raw["title"]) ?? events[0]?.title ?? tasks[0]?.title ?? "";
-  return { title, events, tasks, skipped };
+  const title = readText(raw["title"]) ?? named[0]?.title ?? tasks[0]?.title ?? (shopping.length > 0 ? "רשימת קניות" : "");
+  return {
+    title,
+    events: named.filter(isDated),
+    undated: named.filter((event) => !isDated(event)),
+    tasks,
+    contacts,
+    shopping,
+    skipped,
+  };
 }

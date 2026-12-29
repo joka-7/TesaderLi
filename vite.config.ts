@@ -40,13 +40,19 @@ function pdfjsAssets(): Plugin {
   };
 }
 
-const GOOGLE_SECTION = /<!-- google-calendar:start -->[\s\S]*?<!-- google-calendar:end -->/g;
+const GOOGLE_SECTION = /<!-- (google-\w+):start -->[\s\S]*?<!-- \1:end -->/g;
 
-/** The privacy page describes the Google connection only in a build that has it. */
-function privacyMatchesBuild(hasGoogleCalendar: boolean): Plugin {
+/** The privacy page describes only the Google connections that the build has. */
+function privacyMatchesBuild(env: Readonly<Record<string, string>>): Plugin {
+  const hasDrive = Boolean(env["VITE_GOOGLE_CLIENT_ID"]?.trim());
+  const has: Readonly<Record<string, boolean>> = {
+    "google-drive": hasDrive,
+    "google-calendar": hasDrive && env["VITE_GOOGLE_CALENDAR"]?.trim() === "1",
+  };
   return {
     name: "privacy-matches-build",
-    transformIndexHtml: (html) => (hasGoogleCalendar ? html : html.replace(GOOGLE_SECTION, "")),
+    transformIndexHtml: (html) =>
+      html.replace(GOOGLE_SECTION, (section: string, name: string) => (has[name] ? section : "")),
   };
 }
 
@@ -58,7 +64,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     tailwindcss(),
     pdfjsAssets(),
-    privacyMatchesBuild(Boolean(loadEnv(mode, process.cwd()).VITE_GOOGLE_CLIENT_ID?.trim())),
+    privacyMatchesBuild(loadEnv(mode, process.cwd())),
     VitePWA({
       strategies: "injectManifest",
       srcDir: "src/pwa",

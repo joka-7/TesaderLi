@@ -60,11 +60,12 @@ function savedOn(bundle: SavedBundle, now: Date): string {
   return date === addDays(today, -1) ? "אתמול" : shortDate(date);
 }
 
-/** "אתמול, 2 אירועים" */
+/** "אתמול, 2 אירועים"; "אתמול, רשימת קניות" */
 export function bundleCaption(bundle: SavedBundle, now: Date): string {
   const found = bundle.events.length;
   const events = found === 1 ? "אירוע אחד" : `${found} אירועים`;
-  return found === 0 ? savedOn(bundle, now) : `${savedOn(bundle, now)}, ${events}`;
+  if (found > 0) return `${savedOn(bundle, now)}, ${events}`;
+  return bundle.shopping.length > 0 ? `${savedOn(bundle, now)}, רשימת קניות` : savedOn(bundle, now);
 }
 
 /** "נשארה משימה אחת"; empty for a bundle that has no tasks. */

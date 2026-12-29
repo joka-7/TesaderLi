@@ -1,20 +1,24 @@
 import { useState, type ReactNode } from "react";
+import { wazeLink } from "../../adapters/messageLinks";
 import { eventWhen, remindersLabel } from "../../domain/labels";
-import type { CalendarEventItem, Reminder } from "../../domain/models";
+import type { CalendarEventItem, Child, Reminder } from "../../domain/models";
 import { upcomingReminders } from "../../domain/reminders";
 import { opensFiles } from "../handOver";
+import { ChildTag } from "./ChildTag";
 import { Icon } from "./Icon";
 import { ReminderEditor } from "./ReminderEditor";
 
 export interface AddActionsProps {
   readonly event: CalendarEventItem;
   readonly googleLink: string;
+  /** The card has nowhere else that says which reminders there are. */
+  readonly namesReminders?: boolean;
   /** Hands over the event as a file, reminders included. */
   readonly onFile: () => void;
 }
 
 /** Adding without an account. */
-export function AddActions({ event, googleLink, onFile }: AddActionsProps) {
+export function AddActions({ event, googleLink, namesReminders = false, onFile }: AddActionsProps) {
   const hasReminders = upcomingReminders(event, new Date()).length > 0;
   return (
     <>
@@ -23,7 +27,8 @@ export function AddActions({ event, googleLink, onFile }: AddActionsProps) {
       </a>
       <p className="mt-1.5 text-sm text-muted">
         ב-Google התזכורת היא לפי ברירת המחדל של היומן שלך.
-        {hasReminders && " התזכורות שבחרת כאן עוברות רק בקובץ."}
+        {hasReminders &&
+          (namesReminders ? ` בקובץ יש ${remindersLabel(event, new Date())}.` : " התזכורות שבחרת כאן עוברות רק בקובץ.")}
       </p>
       <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
         {opensFiles() ? "או פתיחת קובץ יומן" : "או הורדת קובץ יומן"}
@@ -63,18 +68,24 @@ function Reminders({ event, onChange }: RemindersProps) {
 
 export interface EventCardProps {
   readonly event: CalendarEventItem;
+  readonly family: readonly Child[];
+  /** Opens WhatsApp with the event ready to send. */
+  readonly messageLink: string;
   readonly onEdit: () => void;
   readonly onRemindersChange: (reminders: readonly Reminder[]) => void;
   /** How the event gets into a calendar. */
   readonly children: ReactNode;
 }
 
-export function EventCard({ event, onEdit, onRemindersChange, children }: EventCardProps) {
+export function EventCard({ event, family, messageLink, onEdit, onRemindersChange, children }: EventCardProps) {
   const hourIsMissing = event.isAllDay && event.category !== "exam" && event.startDate === event.endDate;
+  const waze = wazeLink(event);
   return (
-    <article className="card">
+    <article className="card" id={`item-${event.id}`}>
       <div className="flex items-start justify-between gap-2">
-        <h2 className="text-base font-bold">{event.title}</h2>
+        <h2 className="text-base font-bold">
+          {event.title} <ChildTag childId={event.childId} family={family} />
+        </h2>
         <button
           type="button"
           onClick={onEdit}
@@ -90,6 +101,16 @@ export function EventCard({ event, onEdit, onRemindersChange, children }: EventC
       {hourIsMissing && <p className="text-sm text-muted">לא נמצאה שעה בהודעה</p>}
       <Reminders event={event} onChange={onRemindersChange} />
       {children}
+      <div className="mt-2 grid auto-cols-fr grid-flow-col gap-2">
+        {waze && (
+          <a href={waze} target="_blank" rel="noreferrer" className="btn-outline px-2">
+            ניווט ב-Waze
+          </a>
+        )}
+        <a href={messageLink} target="_blank" rel="noreferrer" className="btn-outline px-2">
+          שליחה בוואטסאפ
+        </a>
+      </div>
     </article>
   );
 }

@@ -1,39 +1,91 @@
+import { useState, type ReactNode } from "react";
 import { groupTasks, taskDetail } from "../../domain/checklist";
-import type { ExtractedBundle } from "../../domain/models";
+import type { ChecklistTaskItem, Child, ExtractedBundle } from "../../domain/models";
+import { ChildTag } from "./ChildTag";
+import { Icon } from "./Icon";
+import { TaskForm } from "./TaskForm";
 
 export interface TaskListProps {
   readonly bundle: ExtractedBundle;
-  readonly onToggle: (taskId: string) => void;
+  readonly family: readonly Child[];
+  readonly onChange: (task: ChecklistTaskItem) => void;
+  readonly onRemove: (taskId: string) => void;
+  /** How a dated task gets into a calendar; nothing for one with no date. */
+  readonly calendarActions: (task: ChecklistTaskItem) => ReactNode;
 }
 
-export function TaskList({ bundle, onToggle }: TaskListProps) {
+export function TaskList({ bundle, family, onChange, onRemove, calendarActions }: TaskListProps) {
+  const [editedId, setEditedId] = useState<string | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
+
+  function row(task: ChecklistTaskItem): ReactNode {
+    if (task.id === editedId) {
+      return (
+        <TaskForm
+          task={task}
+          family={family}
+          onSave={(next) => {
+            onChange(next);
+            setEditedId(null);
+          }}
+          onCancel={() => setEditedId(null)}
+          onRemove={() => onRemove(task.id)}
+        />
+      );
+    }
+    const detail = task.completed ? "" : taskDetail(bundle, task);
+    const isAdding = task.id === addedId;
+    return (
+      <div className="card" id={`item-${task.id}`}>
+        <div className="flex items-center gap-2">
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5">
+            <input
+              type="checkbox"
+              checked={task.completed}
+              onChange={() => onChange({ ...task, completed: !task.completed })}
+              className="check"
+            />
+            <span className="min-w-0">
+              <span className={`block text-base font-medium ${task.completed ? "text-muted line-through" : ""}`}>
+                {task.title}
+              </span>
+              {detail && <span className="block text-sm text-muted">{detail}</span>}
+            </span>
+          </label>
+          <ChildTag childId={task.childId} family={family} />
+          <button
+            type="button"
+            onClick={() => setEditedId(task.id)}
+            aria-label={`עריכת ${task.title}`}
+            className="-me-2 shrink-0 p-2 text-muted"
+          >
+            <Icon name="edit" size={19} />
+          </button>
+        </div>
+        {task.dueDate && !task.completed && (
+          <>
+            <button
+              type="button"
+              aria-expanded={isAdding}
+              onClick={() => setAddedId(isAdding ? null : task.id)}
+              className="-mb-1 py-2 text-sm font-bold text-accent"
+            >
+              {isAdding ? "סגירה" : "הוספה ליומן"}
+            </button>
+            {isAdding && calendarActions(task)}
+          </>
+        )}
+      </div>
+    );
+  }
+
   return groupTasks(bundle).map(({ heading, tasks }) => (
     <section key={heading}>
       <h2 className="mt-4 mb-2 font-bold first:mt-0">{heading}</h2>
       <ul className="space-y-2.5">
-        {tasks.map((task) => {
-          const detail = task.completed ? "" : taskDetail(bundle, task);
-          return (
-            <li key={task.id}>
-              <label className="card flex cursor-pointer items-center gap-3.5">
-                <input
-                  type="checkbox"
-                  checked={task.completed}
-                  onChange={() => onToggle(task.id)}
-                  className="check"
-                />
-                <span className="min-w-0">
-                  <span
-                    className={`block text-base font-medium ${task.completed ? "text-muted line-through" : ""}`}
-                  >
-                    {task.title}
-                  </span>
-                  {detail && <span className="block text-sm text-muted">{detail}</span>}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+        {tasks.map((task) => (
+          <li key={task.id}>{row(task)}</li>
+        ))}
       </ul>
     </section>
   ));

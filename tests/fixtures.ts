@@ -5,6 +5,7 @@ import type {
   DayReminder,
   ExtractedBundle,
   ReminderUnit,
+  SavedBundle,
 } from "../src/domain/models";
 
 /** Monday 28.12.2026, 23:30 in Israel: still 28.12 there, and in UTC. */
@@ -43,7 +44,11 @@ export function task(overrides: Partial<ChecklistTaskItem> = {}): ChecklistTaskI
 }
 
 export function bundle(overrides: Partial<ExtractedBundle> = {}): ExtractedBundle {
-  return { title: "הודעה", events: [], tasks: [], skipped: 0, ...overrides };
+  return { title: "הודעה", events: [], tasks: [], contacts: [], shopping: [], skipped: 0, ...overrides };
+}
+
+export function saved(id: string, overrides: Partial<SavedBundle> = {}): SavedBundle {
+  return { ...bundle(), id, createdAt: "2026-12-28T21:30:00.000Z", ...overrides };
 }
 
 /** What an AI returns for the sample message in the sketch. */

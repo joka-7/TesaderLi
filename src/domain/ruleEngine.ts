@@ -36,7 +36,7 @@ export function defaultReminders(
 }
 
 /** The event's title without the exam prefix, for use inside a sentence. */
-export function plainTitle(event: CalendarEventItem, rules: Rules = DEFAULT_RULES): string {
+export function plainTitle(event: Pick<CalendarEventItem, "title">, rules: Rules = DEFAULT_RULES): string {
   const prefix = rules.examPrefix.trim();
   return prefix && event.title.startsWith(prefix) ? event.title.slice(prefix.length).trim() : event.title;
 }
@@ -49,6 +49,6 @@ function applyToEvent(event: CalendarEventItem, rules: Rules): CalendarEventItem
   return { ...event, title, isAllDay, reminders: defaultReminders({ ...event, isAllDay }, rules.reminders) };
 }
 
-export function applyRules(bundle: ExtractedBundle, rules: Rules = DEFAULT_RULES): ExtractedBundle {
+export function applyRules<T extends ExtractedBundle>(bundle: T, rules: Rules = DEFAULT_RULES): T {
   return deduplicate({ ...bundle, events: bundle.events.map((event) => applyToEvent(event, rules)) });
 }
