@@ -9,8 +9,10 @@ declare const self: ServiceWorkerGlobalScope & {
   readonly __WB_MANIFEST: readonly { url: string; revision: string | null }[];
 };
 
-// No skipWaiting: a new version takes over at the next launch, so it can't
-// reload the page under a message that is being written.
+// Take over at once. Waiting would keep the old version for as long as any copy
+// of the app stays open in the background, and reloading it would not help. An
+// open page is not reloaded: it offers that itself (see newVersion.ts).
+void self.skipWaiting();
 precacheAndRoute([...self.__WB_MANIFEST]);
 cleanupOutdatedCaches();
 
