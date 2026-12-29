@@ -12,9 +12,11 @@ export interface TaskListProps {
   readonly onRemove: (taskId: string) => void;
   /** How a dated task gets into a calendar; nothing for one with no date. */
   readonly calendarActions: (task: ChecklistTaskItem) => ReactNode;
+  /** Opens KanDOne with the task; left out when the person doesn't want it. */
+  readonly kandoneLink?: ((task: ChecklistTaskItem) => string) | undefined;
 }
 
-export function TaskList({ bundle, family, onChange, onRemove, calendarActions }: TaskListProps) {
+export function TaskList({ bundle, family, onChange, onRemove, calendarActions, kandoneLink }: TaskListProps) {
   const [editedId, setEditedId] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<string | null>(null);
 
@@ -62,16 +64,25 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions }
             <Icon name="edit" size={19} />
           </button>
         </div>
-        {task.dueDate && !task.completed && (
+        {!task.completed && (task.dueDate || kandoneLink) && (
           <>
-            <button
-              type="button"
-              aria-expanded={isAdding}
-              onClick={() => setAddedId(isAdding ? null : task.id)}
-              className="-mb-1 py-2 text-sm font-bold text-accent"
-            >
-              {isAdding ? "סגירה" : "הוספה ליומן"}
-            </button>
+            <div className="-mb-1 flex justify-between text-sm font-bold text-accent">
+              {task.dueDate && (
+                <button
+                  type="button"
+                  aria-expanded={isAdding}
+                  onClick={() => setAddedId(isAdding ? null : task.id)}
+                  className="py-2"
+                >
+                  {isAdding ? "סגירה" : "הוספה ליומן"}
+                </button>
+              )}
+              {kandoneLink && (
+                <a href={kandoneLink(task)} target="_blank" rel="noreferrer" className="py-2">
+                  שליחה ל-KanDOne
+                </a>
+              )}
+            </div>
             {isAdding && calendarActions(task)}
           </>
         )}

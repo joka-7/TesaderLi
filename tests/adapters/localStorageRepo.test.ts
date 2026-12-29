@@ -115,8 +115,8 @@ describe("the calendar connection", () => {
   it("is remembered until it is forgotten", () => {
     const repo = localStorageRepo(memoryStorage());
     expect(repo.loadConnection()).toBeNull();
-    repo.saveConnection({ calendars, lastCalendarId: "f" });
-    expect(repo.loadConnection()).toEqual({ calendars, lastCalendarId: "f" });
+    repo.saveConnection({ access: "own", calendars, lastCalendarId: "f" });
+    expect(repo.loadConnection()).toEqual({ access: "own", calendars, lastCalendarId: "f" });
     repo.saveConnection(null);
     expect(repo.loadConnection()).toBeNull();
   });
@@ -127,7 +127,7 @@ describe("the calendar connection", () => {
     [JSON.stringify({ calendars: [{ id: 1 }], lastCalendarId: "f" }), null],
     [JSON.stringify({ calendars: [null], lastCalendarId: "f" }), null],
     [JSON.stringify({ calendars: [], lastCalendarId: "f" }), null],
-    [JSON.stringify({ calendars, lastCalendarId: "gone" }), { calendars, lastCalendarId: "me" }],
+    [JSON.stringify({ calendars, lastCalendarId: "gone" }), { access: "all", calendars, lastCalendarId: "me" }],
   ])("reads %s without failing", (raw, expected) => {
     expect(localStorageRepo(fixed(raw)).loadConnection()).toEqual(expected);
   });

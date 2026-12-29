@@ -8,6 +8,7 @@ import { normalize } from "./deduplicator";
 import {
   DEPARTMENTS,
   EVENT_CATEGORIES,
+  EVENT_PURPOSES,
   TASK_CATEGORIES,
   type CalendarEventItem,
   type ChecklistTaskItem,
@@ -93,10 +94,12 @@ function readEvent(raw: unknown, id: string, children: readonly Child[]): Calend
   const endTime = readTime(raw["endTime"]);
   const location = readText(raw["location"]);
   const notes = readText(raw["notes"]);
+  const purpose = EVENT_PURPOSES.find((p) => p === raw["purpose"]);
   return {
     id,
     title,
     category: EVENT_CATEGORIES.find((c) => c === raw["category"]) ?? "general",
+    ...(purpose ? { purpose } : {}),
     ...(startDate ? { startDate, endDate: endDate && endDate > startDate ? endDate : startDate } : {}),
     isAllDay: !startTime,
     reminders: [],

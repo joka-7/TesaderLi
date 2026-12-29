@@ -71,7 +71,11 @@ export function App({
   const cloud = useCloudSync(cloudPort, appData);
   const [config, setConfig] = useState(loadConfig);
   const [favorite, setFavorite] = useState(loadExternalChatFavorite);
-  const calendarAccount = useCalendarAccount(calendarPort, storage);
+  const calendarAccount = useCalendarAccount(calendarPort, storage, data.settings.ownCalendarId, (ownCalendarId) =>
+    changeSettings({ ownCalendarId }),
+  );
+  /** The message sorted last. Never stored; it is only for an app that plans from the text itself. */
+  const [lastMessage, setLastMessage] = useState({ bundleId: "", text: "" });
   const [hasNewVersion, setHasNewVersion] = useState(false);
   useEffect(() => showTheme(data.settings.theme), [data.settings.theme]);
   useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
@@ -99,6 +103,7 @@ export function App({
       createdAt: new Date().toISOString(),
     };
     change((now) => ({ ...now, bundles: [bundle, ...now.bundles] }));
+    setLastMessage({ bundleId: bundle.id, text: draft.text.trim() });
     setDraft(EMPTY_DRAFT);
     open({ name: "result", bundleId: bundle.id, unreadPages });
     return undefined;
@@ -205,6 +210,8 @@ export function App({
           bundle={openBundle}
           itemId={screen.itemId}
           unreadPages={screen.unreadPages}
+          message={lastMessage.bundleId === openBundle.id ? lastMessage.text : ""}
+          hiddenApps={data.settings.hiddenApps ?? []}
           family={children}
           reminderDefaults={reminderDefaults}
           calendarLink={calendarLink}

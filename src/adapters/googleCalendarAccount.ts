@@ -11,17 +11,24 @@ import type { CalendarEventItem } from "../domain/models";
 import { minutesBeforeStart, upcomingReminders } from "../domain/reminders";
 import {
   CalendarAccountError,
+  type CalendarAccess,
   type CalendarAccountPort,
+  type CalendarConnection,
   type WritableCalendar,
 } from "../ports/calendarAccountPort";
 import { loadGoogleOAuth, type GoogleOAuth } from "./googleOAuth";
 
 const API = "https://www.googleapis.com/calendar/v3";
-/** To list the calendars, and to add events to any of them, shared ones included. */
-const SCOPES = [
-  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
-  "https://www.googleapis.com/auth/calendar.events",
-] as const;
+const SCOPES: Readonly<Record<CalendarAccess, readonly string[]>> = {
+  /** To make calendars, and to touch nothing but those. */
+  own: ["https://www.googleapis.com/auth/calendar.app.created"],
+  /** To list the calendars, and to add events to any of them, shared ones included. */
+  all: [
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    "https://www.googleapis.com/auth/calendar.events",
+  ],
+};
+const OWN_NAME = "תסדר לי";
 const ROLES_THAT_WRITE = new Set<unknown>(["owner", "writer", "writerWithoutPrivateAccess"]);
 
 const EXPIRY_MARGIN_MS = 60_000;
@@ -72,6 +79,8 @@ async function refusal(response: Response): Promise<CalendarAccountError> {
   );
 }
 
+const isGone = ({ status }: Response): boolean => status === 404 || status === 410;
+
 function readCalendars(body: unknown): readonly WritableCalendar[] {
   const items = (body as { items?: unknown } | null)?.items;
   if (!Array.isArray(items)) return [];
@@ -87,8 +96,8 @@ function readCalendars(body: unknown): readonly WritableCalendar[] {
 
 export interface GoogleCalendarOptions {
   readonly clientId: string;
-  /** The account connected last time, so Google doesn't ask which one again. */
-  readonly loginHint: () => string | undefined;
+  /** What was connected last time, so Google doesn't ask for it all again. */
+  readonly connection: () => CalendarConnection | null;
 }
 
 export interface GoogleCalendarDeps {
@@ -98,7 +107,7 @@ export interface GoogleCalendarDeps {
 }
 
 export function googleCalendarAccount(
-  { clientId, loginHint }: GoogleCalendarOptions,
+  { clientId, connection }: GoogleCalendarOptions,
   deps: GoogleCalendarDeps = {
     loadOAuth: loadGoogleOAuth,
     fetch: (...args) => fetch(...args),
@@ -106,7 +115,7 @@ export function googleCalendarAccount(
   },
 ): CalendarAccountPort {
   let oauth: GoogleOAuth | null = null;
-  let token: { readonly value: string; readonly expiresAt: number } | null = null;
+  let token: { readonly value: string; readonly access: CalendarAccess; readonly expiresAt: number } | null = null;
 
   async function load(): Promise<GoogleOAuth> {
     try {
@@ -117,23 +126,26 @@ export function googleCalendarAccount(
     }
   }
 
-  function askGoogle(google: GoogleOAuth): Promise<string> {
-    const hint = loginHint();
+  function askGoogle(google: GoogleOAuth, access: CalendarAccess): Promise<string> {
+    const known = connection();
+    // A primary calendar's id is its account's address.
+    const hint = known?.calendars.find((calendar) => calendar.isPrimary)?.id;
+    const scopes = SCOPES[access];
     return new Promise((resolve, reject) => {
       const client = google.initTokenClient({
         client_id: clientId,
-        scope: SCOPES.join(" "),
-        // With a known account, Google asks only for what isn't approved yet.
-        prompt: hint ? "" : "select_account",
+        scope: scopes.join(" "),
+        // Once connected, Google asks only for what isn't approved yet.
+        prompt: known?.access === access ? "" : "select_account",
         ...(hint ? { login_hint: hint } : {}),
         callback(response) {
           if (response.error || !response.access_token) {
             reject(new CalendarAccountError("not-completed", response.error_description ?? response.error ?? ""));
-          } else if (!google.hasGrantedAllScopes(response, ...SCOPES)) {
+          } else if (!google.hasGrantedAllScopes(response, ...scopes)) {
             reject(new CalendarAccountError("permissions-missing"));
           } else {
             const lifetime = Number(response.expires_in ?? 0) * 1000 - EXPIRY_MARGIN_MS;
-            token = { value: response.access_token, expiresAt: deps.now() + lifetime };
+            token = { value: response.access_token, access, expiresAt: deps.now() + lifetime };
             resolve(token.value);
           }
         },
@@ -146,9 +158,9 @@ export function googleCalendarAccount(
   }
 
   /** Not async on purpose: the window has to open within the tap that called this. */
-  function accessToken(): Promise<string> {
-    if (token && token.expiresAt > deps.now()) return Promise.resolve(token.value);
-    return oauth ? askGoogle(oauth) : load().then(askGoogle);
+  function accessToken(access: CalendarAccess): Promise<string> {
+    if (token?.access === access && token.expiresAt > deps.now()) return Promise.resolve(token.value);
+    return oauth ? askGoogle(oauth, access) : load().then((google) => askGoogle(google, access));
   }
 
   async function call(path: string, method: "GET" | "POST" | "PATCH", bearer: string, body?: object): Promise<Response> {
@@ -170,13 +182,27 @@ export function googleCalendarAccount(
     return response;
   }
 
+  /** The calendar the app made for itself, or a new one when it isn't in this account. */
+  async function ownCalendar(bearer: string, knownId: string | undefined): Promise<readonly WritableCalendar[]> {
+    const known = knownId ? await call(`/calendars/${encodeURIComponent(knownId)}`, "GET", bearer) : undefined;
+    if (known && !known.ok && !isGone(known)) throw await refusal(known);
+    const response = known?.ok
+      ? known
+      : await call("/calendars", "POST", bearer, { summary: OWN_NAME, timeZone: TIME_ZONE });
+    if (!response.ok) throw await refusal(response);
+    const { id } = ((await response.json()) ?? {}) as { id?: unknown };
+    if (typeof id !== "string") throw new CalendarAccountError("refused", "The new calendar came back without an id");
+    return [{ id, name: OWN_NAME, isPrimary: false }];
+  }
+
   return {
     async prepare() {
       await load();
     },
 
-    async connect() {
-      const bearer = await accessToken();
+    async connect(access, ownCalendarId) {
+      const bearer = await accessToken(access);
+      if (access === "own") return ownCalendar(bearer, ownCalendarId);
       const response = await call("/users/me/calendarList?maxResults=250", "GET", bearer);
       if (!response.ok) throw await refusal(response);
       const calendars = readCalendars(await response.json());
@@ -185,12 +211,13 @@ export function googleCalendarAccount(
     },
 
     async add(calendarId, scope, event) {
-      const bearer = await accessToken();
+      const bearer = await accessToken(connection()?.access ?? "all");
       const events = `/calendars/${encodeURIComponent(calendarId)}/events`;
       const id = googleEventId(scope, event.id, calendarId);
       const content = toGoogleEvent(event, new Date(deps.now()));
       const inserted = await call(events, "POST", bearer, { id, ...content });
       if (inserted.ok) return;
+      if (isGone(inserted)) throw new CalendarAccountError("calendar-gone");
       if (inserted.status !== 409) throw await refusal(inserted);
 
       // It is there already, or was deleted there: bring it back and up to date.

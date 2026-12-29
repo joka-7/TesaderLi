@@ -3,6 +3,10 @@
 export const EVENT_CATEGORIES = ["exam", "training", "school_event", "general"] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
+/** `study`: a shiur, a chavruta or a class. `trip`: a journey the family plans for itself. */
+export const EVENT_PURPOSES = ["study", "trip"] as const;
+export type EventPurpose = (typeof EVENT_PURPOSES)[number];
+
 export const TASK_CATEGORIES = ["equipment", "payment", "action"] as const;
 export type TaskCategory = (typeof TASK_CATEGORIES)[number];
 
@@ -39,6 +43,8 @@ export interface CalendarEventItem extends Stamped {
   readonly id: string;
   readonly title: string;
   readonly category: EventCategory;
+  /** What else it is good for, when it is one of these. */
+  readonly purpose?: EventPurpose;
   readonly startDate: string;
   /** The last day of the event, included in it. */
   readonly endDate: string;

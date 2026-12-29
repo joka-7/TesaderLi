@@ -7,8 +7,15 @@ export interface WritableCalendar {
   readonly isPrimary: boolean;
 }
 
+/**
+ * `own`: a calendar that the app makes for itself, and nothing else in the account.
+ * `all`: any calendar the user may add to.
+ */
+export type CalendarAccess = "own" | "all";
+
 /** What is remembered about a connected account. Never its access token. */
 export interface CalendarConnection {
+  readonly access: CalendarAccess;
   readonly calendars: readonly WritableCalendar[];
   /** Offered first on the next event. */
   readonly lastCalendarId: string;
@@ -18,6 +25,7 @@ export type CalendarAccountErrorCode =
   | "popup-blocked"
   | "not-completed"
   | "permissions-missing"
+  | "calendar-gone"
   | "expired"
   | "offline"
   | "refused";
@@ -45,7 +53,8 @@ export class CalendarAccountError extends Error {
 export interface CalendarAccountPort {
   /** Get ready ahead of a tap, so the window can open at once. */
   prepare(): Promise<void>;
-  connect(): Promise<readonly WritableCalendar[]>;
+  /** `ownCalendarId` is the app's own calendar from before, used again if it still exists. */
+  connect(access: CalendarAccess, ownCalendarId?: string): Promise<readonly WritableCalendar[]>;
   /** Adding the same `scope` and event again updates it instead of doubling it. */
   add(calendarId: string, scope: string, event: CalendarEventItem): Promise<void>;
   /** Resolves to whether the service itself also cancelled the permission. */

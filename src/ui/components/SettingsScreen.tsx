@@ -19,6 +19,7 @@ import { Choices } from "./Choices";
 import { DeleteData } from "./DeleteData";
 import { DriveSettings } from "./DriveSettings";
 import { FamilySettings } from "./FamilySettings";
+import { LinkedAppSettings } from "./LinkedAppSettings";
 import { Page } from "./Page";
 import { ReminderSettings } from "./ReminderSettings";
 import { SettingsRow } from "./SettingsRow";
@@ -103,6 +104,10 @@ export function SettingsScreen({
               locale="he"
             />
           </SettingsRow>
+          <LinkedAppSettings
+            hidden={data.settings.hiddenApps ?? []}
+            onChange={(hiddenApps) => onSettingsChange({ hiddenApps })}
+          />
         </div>
         <FamilySettings family={data.children} onChange={onFamilyChange} />
         <section aria-labelledby="look" className="card">

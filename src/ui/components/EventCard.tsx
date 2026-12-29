@@ -66,18 +66,25 @@ function Reminders({ event, onChange }: RemindersProps) {
   );
 }
 
+/** A button that hands an item to another app. */
+export interface AppButton {
+  readonly text: string;
+  readonly href: string;
+}
+
 export interface EventCardProps {
   readonly event: CalendarEventItem;
   readonly family: readonly Child[];
   /** Opens WhatsApp with the event ready to send. */
   readonly messageLink: string;
+  readonly appButton?: AppButton | undefined;
   readonly onEdit: () => void;
   readonly onRemindersChange: (reminders: readonly Reminder[]) => void;
   /** How the event gets into a calendar. */
   readonly children: ReactNode;
 }
 
-export function EventCard({ event, family, messageLink, onEdit, onRemindersChange, children }: EventCardProps) {
+export function EventCard({ event, family, messageLink, appButton, onEdit, onRemindersChange, children }: EventCardProps) {
   const hourIsMissing = event.isAllDay && event.category !== "exam" && event.startDate === event.endDate;
   const waze = wazeLink(event);
   return (
@@ -111,6 +118,11 @@ export function EventCard({ event, family, messageLink, onEdit, onRemindersChang
           שליחה בוואטסאפ
         </a>
       </div>
+      {appButton && (
+        <a href={appButton.href} target="_blank" rel="noreferrer" className="btn-outline mt-2">
+          {appButton.text}
+        </a>
+      )}
     </article>
   );
 }

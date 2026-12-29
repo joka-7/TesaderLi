@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { appMyTripLink, azKavanuLink, kandoneLink, MAX_KANDONE_TASKS, stepByLearnLink } from "../../adapters/appLinks";
 import { eventMessage, whatsappTextLink } from "../../adapters/messageLinks";
 import { shoppingMessage } from "../../adapters/shoppingMessage";
 import { checklistMessage, shareText, type ShareOutcome } from "../../adapters/whatsappShare";
@@ -10,6 +11,7 @@ import type {
   SavedBundle,
   ShoppingItem,
 } from "../../domain/models";
+import { appForEvent, isTrip, openTasks, type LinkedApp } from "../../domain/linkedApps";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
 import { taskEvent } from "../../domain/taskEvent";
 import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExportPort";
@@ -19,7 +21,7 @@ import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
 import { AccountActions } from "./AccountActions";
 import { ChangeNotice } from "./ChangeNotice";
 import { ContactList } from "./ContactList";
-import { AddActions, EventCard } from "./EventCard";
+import { AddActions, EventCard, type AppButton } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { Page } from "./Page";
 import { ShoppingList } from "./ShoppingList";
@@ -39,6 +41,10 @@ export interface ResultScreenProps {
   /** The event or task to bring into view. */
   readonly itemId?: string | undefined;
   readonly unreadPages: number;
+  /** The message itself, while it is still at hand. */
+  readonly message: string;
+  /** Other apps the person doesn't want buttons for. */
+  readonly hiddenApps: readonly LinkedApp[];
   readonly family: readonly Child[];
   readonly reminderDefaults: ReminderDefaults;
   readonly calendarLink: CalendarLinkPort;
@@ -59,6 +65,8 @@ export function ResultScreen({
   bundle,
   itemId,
   unreadPages,
+  message,
+  hiddenApps,
   family,
   reminderDefaults,
   calendarLink,
@@ -129,6 +137,14 @@ export function ResultScreen({
     );
   }
 
+  function appButtonOf(event: CalendarEventItem): AppButton | undefined {
+    const app = appForEvent(event);
+    if (!app || hiddenApps.includes(app)) return undefined;
+    if (app === "stepbylearn") return { text: "תוכנית לימוד ב-StepByLearn", href: stepByLearnLink(event) };
+    const href = azKavanuLink(event);
+    return href ? { text: "קביעה באז קבענו", href } : undefined;
+  }
+
   function taskCalendarActions(task: ChecklistTaskItem) {
     const event = taskEvent(task, reminderDefaults);
     return event && calendarActions(event, true);
@@ -161,19 +177,28 @@ export function ResultScreen({
       </p>
     </>
   );
-  const message = checklistMessage(bundle);
+  const checklist = checklistMessage(bundle);
+  const hasKandone = !hiddenApps.includes("kandone");
+  const open = openTasks(bundle);
   const tasksFooter = (
     <>
-      <button
-        type="button"
-        className="btn"
-        disabled={!message}
-        onClick={() => void shareText(message).then(setShareOutcome)}
-      >
-        שתף לוואטסאפ
-      </button>
+      <div className="grid auto-cols-fr grid-flow-col gap-2">
+        <button
+          type="button"
+          className="btn px-2"
+          disabled={!checklist}
+          onClick={() => void shareText(checklist).then(setShareOutcome)}
+        >
+          שתף לוואטסאפ
+        </button>
+        {hasKandone && open.length > 1 && (
+          <a href={kandoneLink(bundle, open)} target="_blank" rel="noreferrer" className="btn-outline min-h-12 px-2">
+            {open.length > MAX_KANDONE_TASKS ? `${MAX_KANDONE_TASKS} הראשונות` : "הכול"} ל-KanDOne
+          </a>
+        )}
+      </div>
       <p role="status" className="mt-1.5 text-center text-sm text-muted">
-        {message ? SHARE_NOTES[shareOutcome] : "הכול בוצע"}
+        {checklist ? SHARE_NOTES[shareOutcome] : "הכול בוצע"}
       </p>
     </>
   );
@@ -260,6 +285,14 @@ export function ResultScreen({
               onOpenSaved={() => onOpen(change.savedBundleId, change.savedEventId)}
             />
           ))}
+        {tab === "events" && isTrip(bundle) && !hiddenApps.includes("appmytrip") && (
+          <div className="card">
+            <p>נראה שזה טיול. אפשר לבנות ממנו תוכנית לפי ימים.</p>
+            <a href={appMyTripLink(bundle, message)} target="_blank" rel="noreferrer" className="btn-outline mt-2">
+              תכנון ב-AppMyTrip
+            </a>
+          </div>
+        )}
         {tab === "events" &&
           events.map((event) =>
             event.id === editedId ? (
@@ -280,6 +313,7 @@ export function ResultScreen({
                 messageLink={whatsappTextLink(
                   eventMessage(bundle, event, family.find(({ id }) => id === event.childId)?.name),
                 )}
+                appButton={appButtonOf(event)}
                 onEdit={() => setEditedId(event.id)}
                 onRemindersChange={(reminders) => changeEvent(event.id, (now) => ({ ...now, reminders }))}
               >
@@ -295,6 +329,7 @@ export function ResultScreen({
             onChange={changeTask}
             onRemove={(id) => onUpdate((now) => ({ ...now, tasks: now.tasks.filter((t) => t.id !== id) }))}
             calendarActions={taskCalendarActions}
+            kandoneLink={hasKandone ? (task) => kandoneLink(bundle, [task]) : undefined}
           />
         )}
         {tab === "tasks" && tasks.length === 0 && <p className="py-8 text-center text-muted">אין כאן משימות</p>}
