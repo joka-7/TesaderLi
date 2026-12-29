@@ -15,6 +15,7 @@
 - **בקרוב:** כל מה שלפנינו מכל ההודעות, לפי יום ולפי ילד.
 - **שינוי באירוע:** הודעה כמו "האימון עבר ל-17:30" מציעה לעדכן את האירוע השמור. היומן של Google עצמו לא מתעדכן.
 - **קניות:** לפי מחלקות, עם מחיר משוער שה-AI נותן. מחיר שמתקנים נזכר לרשימה הבאה.
+- **שליחה לאפליקציות אחרות:** משימות ל-KanDOne, שיעור או חברותא לאז קבענו, מבחן ל-StepByLearn וטיול משפחתי ל-AppMyTrip. כל כפתור מופיע רק איפה שהוא מתאים, ואפשר לכבות אותו בהגדרות.
 - **גיבוי ושחזור** בקובץ, בלי המפתח.
 
 ## פיתוח
@@ -35,9 +36,20 @@ npm run build
 | משתנה | מה הוא מפעיל | הרשאות |
 | --- | --- | --- |
 | `VITE_GOOGLE_CLIENT_ID` | סנכרון עם Google Drive, דרך [`@joka-07/drive-sync`](https://github.com/joka-7/local-first-kit) | `drive.appdata`, `openid`, `email`, `profile` |
-| `VITE_GOOGLE_CALENDAR=1`, בנוסף לראשון | הוספה ישירה ליומן (ניסיוני) | `calendar.calendarlist.readonly`, `calendar.events` |
+| `VITE_GOOGLE_CALENDAR=1`, בנוסף לראשון | הוספה ישירה ליומן (ניסיוני) | ליומן "תסדר לי" משלה: `calendar.app.created`. ליומנים קיימים: `calendar.calendarlist.readonly`, `calendar.events` |
 
 ה-Client ID הוא מסוג Web application מ-Google Cloud, עם כתובת האתר ב-Authorized JavaScript origins. ב-Drive כל מכשיר כותב קובץ אחד משלו, ששמו מתחיל ב-`tesaderli-`, וקורא את כולם.
+
+### קישורים לאפליקציות אחרות
+
+`src/adapters/appLinks.ts` בונה אותם. הכול עובר ב-hash, שהדפדפן לא שולח לאתר, והאפליקציה השנייה בודקת ומציגה לפני שמירה:
+
+| אפליקציה | הקישור |
+| --- | --- |
+| KanDOne | `#tasks=1&items=[{"name","due","time","notes"}]` |
+| אז קבענו | `#meeting=1&name&start&tz&dur` |
+| StepByLearn | `#course=1&topic&background` |
+| AppMyTrip | `#trip=1&text` |
 
 ### הנתונים
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { googleCalendarAccount, googleEventId, toGoogleEvent } from "../../src/adapters/googleCalendarAccount";
 import type { GoogleOAuth, TokenClientConfig, TokenResponse } from "../../src/adapters/googleOAuth";
+import type { CalendarConnection } from "../../src/ports/calendarAccountPort";
 import { before, day, event, NOW, timed } from "../fixtures";
 
 const SCOPE = "660e4a32-d0d4-40c6-b4d0-7c62e4be7dff";
@@ -10,11 +11,11 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 interface Setup {
   readonly answer?: (config: TokenClientConfig) => void;
   readonly replies?: readonly (Response | Error)[];
-  readonly hint?: string;
+  readonly connection?: CalendarConnection;
   readonly grantsAll?: boolean;
 }
 
-function setup({ answer = (c) => c.callback(GRANTED), replies = [], hint, grantsAll = true }: Setup = {}) {
+function setup({ answer = (c) => c.callback(GRANTED), replies = [], connection, grantsAll = true }: Setup = {}) {
   const queue = [...replies];
   const clock = { now: 0 };
   const asked: TokenClientConfig[] = [];
@@ -35,7 +36,7 @@ function setup({ answer = (c) => c.callback(GRANTED), replies = [], hint, grants
   });
   const loadOAuth = vi.fn(async () => oauth);
   const account = googleCalendarAccount(
-    { clientId: "client", loginHint: () => hint },
+    { clientId: "client", connection: () => connection ?? null },
     { loadOAuth, fetch: fetch as unknown as typeof globalThis.fetch, now: () => clock.now },
   );
   const sent = (index: number) => {
@@ -93,7 +94,7 @@ describe("connect", () => {
         }),
       ],
     });
-    expect(await account.connect()).toEqual([
+    expect(await account.connect("all")).toEqual([
       { id: "me@example.com", name: "היומן הראשי", isPrimary: true },
       { id: "f", name: "משפחה", isPrimary: false },
       { id: "p", name: "כדורגל", isPrimary: false },
@@ -106,7 +107,13 @@ describe("connect", () => {
   });
 
   it("doesn't ask which account again once it knows", async () => {
-    const { account, asked } = setup({ hint: "me@example.com" });
+    const { account, asked } = setup({
+      connection: {
+        access: "all",
+        calendars: [{ id: "me@example.com", name: "היומן הראשי", isPrimary: true }],
+        lastCalendarId: "f",
+      },
+    });
     await account.add("f", SCOPE, event());
     expect(asked[0]).toMatchObject({ prompt: "", login_hint: "me@example.com" });
   });
@@ -121,7 +128,47 @@ describe("connect", () => {
     ["the list is refused", { replies: [json({ error: { message: "API disabled" } }, 403)] }, "refused"],
     ["there is no network", { replies: [new TypeError("Failed to fetch")] }, "offline"],
   ] satisfies [string, Setup, string][])("explains when %s", async (_, options, code) => {
-    await expect(setup(options).account.connect()).rejects.toMatchObject({ name: "CalendarAccountError", code });
+    await expect(setup(options).account.connect("all")).rejects.toMatchObject({ name: "CalendarAccountError", code });
+  });
+
+  describe("with a calendar of its own", () => {
+    const OWN = "https://www.googleapis.com/auth/calendar.app.created";
+    const own = [{ id: "own", name: "תסדר לי", isPrimary: false }];
+    const connection: CalendarConnection = { access: "own", calendars: own, lastCalendarId: "own" };
+
+    it("makes it once, and asks for nothing more than that", async () => {
+      const { account, asked, sent } = setup({ replies: [json({ id: "own", summary: "תסדר לי" })] });
+      expect(await account.connect("own")).toEqual(own);
+      expect(asked.map(({ scope }) => scope)).toEqual([OWN]);
+      expect(sent(0)).toMatchObject({
+        url: "https://www.googleapis.com/calendar/v3/calendars",
+        method: "POST",
+        body: { summary: "תסדר לי", timeZone: "Asia/Jerusalem" },
+      });
+    });
+
+    it("uses the one from before, or a new one when that is gone", async () => {
+      const found = setup({ replies: [json({ id: "own" })] });
+      expect(await found.account.connect("own", "own")).toEqual(own);
+      expect(found.fetch).toHaveBeenCalledTimes(1);
+
+      const gone = setup({ replies: [json({}, 404), json({ id: "new" })] });
+      expect(await gone.account.connect("own", "own")).toEqual([{ ...own[0], id: "new" }]);
+    });
+
+    it("doesn't make a second one when Google only failed to answer", async () => {
+      const { account, fetch } = setup({ replies: [json({}, 500)] });
+      await expect(account.connect("own", "own")).rejects.toMatchObject({ code: "refused" });
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("adds with the same permission, and asks again only for the other calendars", async () => {
+      const { account, asked } = setup({ connection });
+      await account.add("own", SCOPE, event());
+      await account.add("own", SCOPE, timed({ id: "e2" }));
+      await account.connect("all").catch(() => undefined);
+      expect(asked.map(({ scope, prompt }) => [scope === OWN, prompt])).toEqual([[true, ""], [false, "select_account"]]);
+    });
   });
 
   it("explains when Google's script can't be loaded, and tries again next time", async () => {
@@ -175,7 +222,8 @@ describe("add", () => {
   });
 
   it.each([
-    ["a refusal, in Google's words", [json({ error: { message: "Not found" } }, 404)], { code: "refused", detail: "Not found" }],
+    ["a refusal, in Google's words", [json({ error: { message: "Forbidden" } }, 403)], { code: "refused", detail: "Forbidden" }],
+    ["a calendar that was deleted", [json({}, 404)], { code: "calendar-gone" }],
     ["a refusal without words", [new Response("", { status: 500 })], { code: "refused", detail: "HTTP 500" }],
     [
       "a missing permission",

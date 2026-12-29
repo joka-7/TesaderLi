@@ -33,6 +33,7 @@ export function editEvent(event: CalendarEventItem, edit: EventEdit, defaults: R
   return {
     id: event.id,
     category: event.category,
+    ...(event.purpose ? { purpose: event.purpose } : {}),
     title: edit.title.trim() || event.title,
     startDate: edit.startDate,
     endDate: addDays(edit.startDate, daysBetween(event.startDate, event.endDate)),

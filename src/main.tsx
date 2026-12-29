@@ -43,8 +43,7 @@ const hasCalendar = googleClientId && import.meta.env.VITE_GOOGLE_CALENDAR?.trim
 const calendarAccount = hasCalendar
   ? googleCalendarAccount({
       clientId: googleClientId,
-      // A primary calendar's id is its account's address.
-      loginHint: () => storage.loadConnection()?.calendars.find((calendar) => calendar.isPrimary)?.id,
+      connection: () => storage.loadConnection(),
     })
   : null;
 

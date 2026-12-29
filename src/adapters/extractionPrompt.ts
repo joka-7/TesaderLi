@@ -35,7 +35,7 @@ export function instructions({ now, children }: PromptContext): string {
 Now: ${weekdayOf(date)} ${date} ${time}, Israel time. Next days: ${calendarAhead(date)}.
 
 Reply with ONLY one JSON object, no other text:
-{"title": string, "events": [{"title": string, "category": "exam"|"training"|"school_event"|"general", "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD"|null, "startTime": "HH:MM"|null, "endTime": "HH:MM"|null, "location": string|null, "notes": string|null${child}}], "tasks": [{"title": string, "category": "equipment"|"payment"|"action", "dueDate": "YYYY-MM-DD"|null, "dueTime": "HH:MM"|null, "event": string|null${child}}], "contacts": [{"name": string|null, "role": string|null, "phone": string|null}], "shopping": [{"name": string, "amount": number, "unit": string|null, "department": "produce"|"bakery"|"dairy"|"meat"|"pantry"|"frozen"|"drinks"|"cleaning"|"pharmacy"|"other", "price": number|null}]}
+{"title": string, "events": [{"title": string, "category": "exam"|"training"|"school_event"|"general", "purpose": "study"|"trip"|null, "startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD"|null, "startTime": "HH:MM"|null, "endTime": "HH:MM"|null, "location": string|null, "notes": string|null${child}}], "tasks": [{"title": string, "category": "equipment"|"payment"|"action", "dueDate": "YYYY-MM-DD"|null, "dueTime": "HH:MM"|null, "event": string|null${child}}], "contacts": [{"name": string|null, "role": string|null, "phone": string|null}], "shopping": [{"name": string, "amount": number, "unit": string|null, "department": "produce"|"bakery"|"dairy"|"meat"|"pantry"|"frozen"|"drinks"|"cleaning"|"pharmacy"|"other", "price": number|null}]}
 
 Rules:
 - Write every title and note in the language of the message, short and without emoji. The top "title" names the whole message in 2-4 words.
@@ -44,6 +44,7 @@ Rules:
 - "endDate" is the last day of an event that spans several days.
 - If a message moves or cancels something, give only what now holds. If it changes an event without saying which day that event is on, still give the event, with "startDate" null.
 - "exam" is any test or quiz; put its subject matter in "notes". "training" is a sports practice, game or class outside school.
+- "purpose" is "study" for a shiur, a chavruta or a class that adults go to in order to learn, "trip" for a vacation or journey the family plans for itself (not one a school or a club takes the children on), and otherwise null.
 - "equipment" is one thing to bring or wear, one item per thing. "payment" says how much and for what. "action" is anything else to do.
 - "event" is the exact "title" of the event a task belongs to.${childRule}
 - "contacts" are people or places to get in touch with that the message gives a phone number for, or names together with their role (a teacher, a coach). Not the children themselves.

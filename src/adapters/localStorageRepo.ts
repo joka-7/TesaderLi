@@ -20,10 +20,10 @@ function isCalendar(value: unknown): value is WritableCalendar {
 
 function readConnection(value: unknown): CalendarConnection | null {
   if (typeof value !== "object" || value === null) return null;
-  const { calendars, lastCalendarId } = value as Record<string, unknown>;
+  const { access, calendars, lastCalendarId } = value as Record<string, unknown>;
   if (!Array.isArray(calendars) || !calendars.every(isCalendar)) return null;
   const last = calendars.find((calendar) => calendar.id === lastCalendarId) ?? calendars[0];
-  return last ? { calendars, lastCalendarId: last.id } : null;
+  return last ? { access: access === "own" ? "own" : "all", calendars, lastCalendarId: last.id } : null;
 }
 
 /** What wasn't opened since the version that kept it had no times to compare, so what is already here wins. */

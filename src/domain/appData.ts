@@ -5,6 +5,7 @@
  */
 
 import { canonical } from "./canonical";
+import type { LinkedApp } from "./linkedApps";
 import type { Child, KnownPrice, SavedBundle, Stamped } from "./models";
 import type { ReminderDefaults } from "./ruleEngine";
 
@@ -17,6 +18,10 @@ export type Theme = (typeof THEMES)[number];
 export interface Settings extends Stamped {
   readonly reminders?: ReminderDefaults;
   readonly theme?: Theme;
+  /** Other apps the person doesn't want buttons for. */
+  readonly hiddenApps?: readonly LinkedApp[];
+  /** The calendar the app made for itself at Google, so that no device makes a second one. */
+  readonly ownCalendarId?: string;
 }
 
 export interface AppData {

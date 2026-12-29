@@ -12,8 +12,9 @@ const TEXTS: Readonly<Record<ExtractionErrorCode, string>> = {
 
 const CALENDAR_TEXTS: Readonly<Record<CalendarAccountErrorCode, string>> = {
   "popup-blocked": "הדפדפן חסם את החלון של Google. לחיצה נוספת אמורה לפתוח אותו.",
-  "not-completed": "ההתחברות לא הושלמה. כרגע רק מי שנרשם אצלנו כבודק יכול להתחבר.",
-  "permissions-missing": "Google לא נתנה את כל ההרשאות. צריך להתחבר שוב ולסמן את שתיהן.",
+  "not-completed": "ההתחברות ל-Google לא הושלמה.",
+  "permissions-missing": "Google לא נתנה את כל ההרשאות. צריך להתחבר שוב ולסמן את מה שהיא מציגה.",
+  "calendar-gone": "היומן הזה כבר לא קיים ב-Google. אפשר להתנתק בהגדרות ולהתחבר שוב.",
   expired: "ההתחברות ל-Google פגה. לחיצה נוספת תחבר מחדש.",
   offline: "אין חיבור ל-Google. אפשר לנסות שוב כשיש אינטרנט.",
   refused: "Google לא קיבלה את הבקשה.",

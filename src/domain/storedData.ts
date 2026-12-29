@@ -5,9 +5,11 @@
 
 import { EMPTY_DATA, THEMES, type AppData, type Settings } from "./appData";
 import { isIsoDate } from "./dates";
+import { LINKED_APPS } from "./linkedApps";
 import {
   DEPARTMENTS,
   EVENT_CATEGORIES,
+  EVENT_PURPOSES,
   TASK_CATEGORIES,
   type AddedEvent,
   type CalendarEventItem,
@@ -15,6 +17,7 @@ import {
   type Child,
   type ContactItem,
   type EventChange,
+  type EventPurpose,
   type KnownPrice,
   type Reminder,
   type SavedBundle,
@@ -32,6 +35,8 @@ const isText = (value: unknown): value is string => typeof value === "string" &&
 const isAmount = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const isDate = (value: unknown): value is string => isText(value) && isIsoDate(value);
 const isHour = (value: unknown): value is string => isText(value) && isTime(value);
+
+const isPurpose = (value: unknown): value is EventPurpose => EVENT_PURPOSES.some((p) => p === value);
 
 /** The value under its own name, or nothing at all when it isn't valid. */
 function optional<K extends string, T>(raw: Fields, key: K, isValid: (value: unknown) => value is T): { readonly [P in K]?: T } {
@@ -66,6 +71,7 @@ export function readEvent(raw: Fields): CalendarEventItem | undefined {
     id,
     title,
     category: EVENT_CATEGORIES.find((c) => c === category) ?? "general",
+    ...optional(raw, "purpose", isPurpose),
     startDate,
     endDate: isDate(endDate) && endDate > startDate ? endDate : startDate,
     isAllDay: !hasHour,
@@ -162,7 +168,15 @@ export function readSettings(value: unknown): Settings {
   if (!isFields(value)) return {};
   const reminders = readReminderDefaults(value["reminders"]);
   const theme = THEMES.find((t) => t === value["theme"]);
-  return { ...(reminders ? { reminders } : {}), ...(theme ? { theme } : {}), ...stampOf(value) };
+  const hidden = value["hiddenApps"];
+  const hiddenApps = Array.isArray(hidden) ? LINKED_APPS.filter((app) => hidden.includes(app)) : [];
+  return {
+    ...(reminders ? { reminders } : {}),
+    ...(theme ? { theme } : {}),
+    ...(hiddenApps.length > 0 ? { hiddenApps } : {}),
+    ...optional(value, "ownCalendarId", isText),
+    ...stampOf(value),
+  };
 }
 
 /** `undefined` when this isn't the app's data at all. */
