@@ -7,7 +7,7 @@ import { handOver, opensFiles } from "../handOver";
 import type { CalendarAccount } from "../useCalendarAccount";
 import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
 import { AccountActions } from "./AccountActions";
-import { EventCard, FileActions } from "./EventCard";
+import { AddActions, EventCard } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { Page } from "./Page";
 import { TaskList } from "./TaskList";
@@ -86,13 +86,14 @@ export function ResultScreen({
       </button>
     </>
   );
-  const fileFooter = (
+  // A Google link holds one event, so several together are a file. One event has it on its card.
+  const fileFooter = events.length > 1 && (
     <>
-      <button type="button" className="btn" onClick={() => addByFile(events, bundle.title)}>
-        הוסף הכול ליומן
+      <button type="button" className="btn-outline" onClick={() => addByFile(events, bundle.title)}>
+        הכול יחד בקובץ יומן, עם התזכורות
       </button>
       <p className="mt-1.5 text-center text-sm text-muted">
-        {opensFiles() ? "נפתח ביומן של הטלפון, עם התזכורות" : "יורד קובץ לפתיחה ביומן, עם התזכורות"}
+        {opensFiles() ? "נפתח ביומן של הטלפון" : "הקובץ יורד, ופותחים אותו כדי להוסיף ליומן"}
       </p>
     </>
   );
@@ -172,7 +173,11 @@ export function ResultScreen({
                 {adds ? (
                   <AccountActions event={event} adds={adds} />
                 ) : (
-                  <FileActions onAdd={() => addByFile([event], event.title)} googleLink={calendarLink.linkFor(event)} />
+                  <AddActions
+                    event={event}
+                    googleLink={calendarLink.linkFor(event)}
+                    onFile={() => addByFile([event], event.title)}
+                  />
                 )}
               </EventCard>
             ),
