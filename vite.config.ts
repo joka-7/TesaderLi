@@ -77,7 +77,7 @@ export default defineConfig(({ mode }) => ({
   test: {
     include: ["tests/**/*.test.ts"],
     coverage: {
-      include: ["src/domain/**", "src/adapters/**", "src/pwa/shareInbox.ts"],
+      include: ["src/domain/**", "src/adapters/**", "src/pwa/newVersion.ts", "src/pwa/shareInbox.ts"],
     },
   },
 }));

@@ -1,5 +1,6 @@
-import type { AgentConfig, ExternalChatProviderId } from "modeldispatcher-browser-agent";
+import { isConfigReady, type AgentConfig, type ExternalChatProviderId } from "modeldispatcher-browser-agent";
 import { ModelPicker } from "modeldispatcher-react-ui";
+import { useState } from "react";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
 import type { CalendarAccount } from "../useCalendarAccount";
 import { CalendarSettings } from "./CalendarSettings";
@@ -28,6 +29,9 @@ export function SettingsScreen({
   calendarAccount,
   onDone,
 }: SettingsScreenProps) {
+  // Someone sent here to set the AI up should land on it. Decided once, so nothing moves while they type.
+  const [isSettingUp] = useState(() => !isConfigReady(config) && favorite === null);
+  const reminders = <ReminderSettings defaults={reminderDefaults} onChange={onReminderDefaultsChange} />;
   return (
     <Page
       title="הגדרות"
@@ -39,6 +43,7 @@ export function SettingsScreen({
       }
     >
       <div className="px-4 py-4">
+        {!isSettingUp && reminders}
         <p className="mb-4 rounded-[9px] bg-note px-2.5 py-2 text-sm">
           המפתח נשמר רק בטלפון הזה ונשלח רק לשירות שלו. כשיש מפתח משתמשים בו, ובלי מפתח בצ'אט המועדף.
         </p>
@@ -49,7 +54,7 @@ export function SettingsScreen({
           onExternalChatFavoriteChange={onFavoriteChange}
           locale="he"
         />
-        <ReminderSettings defaults={reminderDefaults} onChange={onReminderDefaultsChange} />
+        {isSettingUp && <div className="mt-5">{reminders}</div>}
         {calendarAccount && <CalendarSettings account={calendarAccount} />}
       </div>
     </Page>

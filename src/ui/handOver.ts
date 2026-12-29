@@ -1,8 +1,13 @@
 const FORBIDDEN_IN_FILE_NAMES = /[\\/:*?"<>|]+/g;
 
-/** Phones and tablets open a file in the app it belongs to; a computer can only save it. */
+/**
+ * An iPhone or iPad opens a calendar file straight in its calendar. Android and
+ * computers download it, and the person opens it from there.
+ */
 export function opensFiles(): boolean {
-  return window.matchMedia("(pointer: coarse)").matches;
+  const { userAgent, maxTouchPoints } = navigator;
+  // An iPad says it is a Mac, but no Mac has a touch screen.
+  return /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes("Macintosh") && maxTouchPoints > 1);
 }
 
 function save(url: string, name: string): void {
@@ -12,7 +17,7 @@ function save(url: string, name: string): void {
   link.click();
 }
 
-/** Give the device a file: a phone opens it (a calendar file in its calendar), a computer saves it. */
+/** Give the device a file: open it where that works, and otherwise download it under its own name. */
 export function handOver(name: string, mimeType: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
   if (opensFiles()) window.location.assign(url);

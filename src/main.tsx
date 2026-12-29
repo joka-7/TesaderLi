@@ -6,6 +6,7 @@ import { googleCalendarAccount } from "./adapters/googleCalendarAccount";
 import { googleCalLink } from "./adapters/googleCalLink";
 import { icsExporter } from "./adapters/icsExporter";
 import { localStorageRepo } from "./adapters/localStorageRepo";
+import { watchForNewVersion } from "./pwa/newVersion";
 import { takeShared, type SharedInput } from "./pwa/shareInbox";
 import { App } from "./ui/App";
 import { pushScreen } from "./ui/screens";
@@ -49,11 +50,8 @@ createRoot(root).render(
       calendarLink={googleCalLink}
       calendarFile={icsExporter}
       calendarAccount={calendarAccount}
+      {...(import.meta.env.PROD && "serviceWorker" in navigator ? { watchForNewVersion } : {})}
       {...(initialDraft ? { initialDraft } : {})}
     />
   </StrictMode>,
 );
-
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch((error: unknown) => console.error(error));
-}

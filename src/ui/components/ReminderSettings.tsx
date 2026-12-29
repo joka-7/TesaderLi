@@ -8,7 +8,7 @@ export interface ReminderSettingsProps {
 
 export function ReminderSettings({ defaults, onChange }: ReminderSettingsProps) {
   return (
-    <section aria-labelledby="reminder-settings" className="card mt-5">
+    <section aria-labelledby="reminder-settings" className="card mb-5">
       <h2 id="reminder-settings" className="text-base font-bold">
         תזכורות
       </h2>

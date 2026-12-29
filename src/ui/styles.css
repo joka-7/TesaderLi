@@ -86,7 +86,6 @@
 
 /* The shared AI settings, in this app's colours. Unlayered, to win over their own defaults. */
 .md-picker,
-.md-ask-externally,
 .md-paste-reply {
   --md-accent: var(--accent);
   --md-accent-ink: var(--card);
@@ -113,7 +112,6 @@
   direction: ltr;
 }
 
-.md-ask-externally .md-ask-externally-btn,
 .md-paste-reply .md-paste-reply-btn {
   width: 100%;
   min-height: 3rem;
@@ -122,12 +120,6 @@
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
-}
-
-/* Its status says the question was filled in even when a long one, or one with
-   files, opens the chat empty. ChatScreen shows its own. */
-.md-ask-externally .md-status {
-  display: none;
 }
 
 /* The checklist's box. */

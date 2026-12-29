@@ -1,30 +1,34 @@
 import { useState, type ReactNode } from "react";
 import { eventWhen, remindersLabel } from "../../domain/labels";
 import type { CalendarEventItem, Reminder } from "../../domain/models";
+import { upcomingReminders } from "../../domain/reminders";
+import { opensFiles } from "../handOver";
 import { Icon } from "./Icon";
 import { ReminderEditor } from "./ReminderEditor";
 
-export interface FileActionsProps {
-  /** Hands the event, reminders included, to the device's calendar. */
-  readonly onAdd: () => void;
+export interface AddActionsProps {
+  readonly event: CalendarEventItem;
   readonly googleLink: string;
+  /** Hands over the event as a file, reminders included. */
+  readonly onFile: () => void;
 }
 
 /** Adding without an account. */
-export function FileActions({ onAdd, googleLink }: FileActionsProps) {
+export function AddActions({ event, googleLink, onFile }: AddActionsProps) {
+  const hasReminders = upcomingReminders(event, new Date()).length > 0;
   return (
     <>
-      <button type="button" onClick={onAdd} className="btn-outline mt-2.5">
-        הוסף ליומן
-      </button>
-      <a
-        href={googleLink}
-        target="_blank"
-        rel="noreferrer"
-        className="-mb-1 block py-2 text-center text-sm font-medium text-accent"
-      >
-        או באתר של יומן Google, בלי תזכורות
+      <a href={googleLink} target="_blank" rel="noreferrer" className="btn mt-2.5">
+        הוסף ליומן Google
       </a>
+      <p className="mt-1.5 text-sm text-muted">
+        ב-Google התזכורת היא לפי ברירת המחדל של היומן שלך.
+        {hasReminders && " התזכורות שבחרת כאן עוברות רק בקובץ."}
+      </p>
+      <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
+        {opensFiles() ? "או פתיחת קובץ יומן" : "או הורדת קובץ יומן"}
+        {hasReminders && ", עם התזכורות"}
+      </button>
     </>
   );
 }

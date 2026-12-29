@@ -7,7 +7,7 @@ import {
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readReply } from "../adapters/dispatcherExtractor";
 import { chatQuestion } from "../adapters/extractionPrompt";
 import type { ExtractedBundle, SavedBundle } from "../domain/models";
@@ -19,6 +19,7 @@ import type { StoragePort } from "../ports/storagePort";
 import { Alert } from "./components/Alert";
 import { ChatScreen } from "./components/ChatScreen";
 import { HomeScreen } from "./components/HomeScreen";
+import { NewVersionBar } from "./components/NewVersionBar";
 import { ResultScreen } from "./components/ResultScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SetupScreen } from "./components/SetupScreen";
@@ -37,6 +38,8 @@ export interface AppProps {
   readonly calendarAccount: CalendarAccountPort | null;
   /** What Android shared into the app, if that is how it was opened. */
   readonly initialDraft?: ExtractionInput;
+  /** Calls back when a newer version is ready to open. Returns how to stop. Left out in development. */
+  readonly watchForNewVersion?: (onReady: () => void) => () => void;
 }
 
 export function App({
@@ -46,6 +49,7 @@ export function App({
   calendarFile,
   calendarAccount: calendarPort,
   initialDraft = EMPTY_DRAFT,
+  watchForNewVersion,
 }: AppProps) {
   const { screen, open, goHome } = useScreens();
   const [draft, setDraft] = useState(initialDraft);
@@ -59,6 +63,10 @@ export function App({
     () => storage.loadReminderDefaults() ?? DEFAULT_RULES.reminders,
   );
   const calendarAccount = useCalendarAccount(calendarPort, storage);
+  const [hasNewVersion, setHasNewVersion] = useState(false);
+  useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
+  // Loading again would drop a message or a chat reply that isn't sorted yet.
+  const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat";
 
   function saveBundle(bundle: SavedBundle): void {
     const now = latestBundles.current;
@@ -130,6 +138,7 @@ export function App({
 
   return (
     <>
+      {hasNewVersion && canReload && <NewVersionBar onOpen={() => window.location.reload()} />}
       {storageFailed && <Alert text="לא הצלחתי לשמור בטלפון. אחרי סגירת האפליקציה הסידור הזה יימחק." />}
       {screen.name === "setup" ? (
         <SetupScreen

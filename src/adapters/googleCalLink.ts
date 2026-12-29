@@ -14,7 +14,7 @@ function datesParam(range: EventRange): string {
     : `${compactMoment(range.start)}/${compactMoment(range.end)}`;
 }
 
-/** A link that opens Google Calendar with the event filled in. It can't carry reminders, or say which calendar. */
+/** A link that opens Google Calendar with the event filled in. It has no working way to carry reminders, or to say which calendar. */
 export const googleCalLink: CalendarLinkPort = {
   linkFor(event: CalendarEventItem): string {
     const params = new URLSearchParams({

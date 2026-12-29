@@ -28,7 +28,7 @@ function DayFields({ reminder, onChange }: RowProps<DayReminder>) {
   return (
     <>
       <select
-        className="field min-w-0 flex-1"
+        className="field min-w-0 flex-1 px-2"
         aria-label="באיזה יום"
         value={reminder.daysBefore}
         onChange={(event) => onChange({ ...reminder, daysBefore: Number(event.target.value) })}
@@ -41,7 +41,7 @@ function DayFields({ reminder, onChange }: RowProps<DayReminder>) {
       </select>
       <input
         type="time"
-        className="field w-auto"
+        className="field w-auto px-2"
         aria-label="באיזו שעה"
         value={reminder.time}
         onChange={(event) => {
