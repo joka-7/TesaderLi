@@ -22,7 +22,7 @@ export function AddActions({ event, googleLink, namesReminders = false, onFile }
   const hasReminders = upcomingReminders(event, new Date()).length > 0;
   return (
     <>
-      <a href={googleLink} target="_blank" rel="noreferrer" className="btn mt-2.5">
+      <a href={googleLink} target="_blank" rel="noreferrer" data-guide="calendar" className="btn mt-2.5">
         הוסף ליומן Google
       </a>
       <p className="mt-1.5 text-sm text-muted">
@@ -47,7 +47,7 @@ function Reminders({ event, onChange }: RemindersProps) {
   const [isOpen, setIsOpen] = useState(false);
   const label = remindersLabel(event, new Date());
   return (
-    <div className="mt-2.5 rounded-[9px] bg-note px-2.5 text-sm">
+    <div data-guide="reminders" className="mt-2.5 rounded-[9px] bg-note px-2.5 text-sm">
       <button
         type="button"
         aria-expanded={isOpen}

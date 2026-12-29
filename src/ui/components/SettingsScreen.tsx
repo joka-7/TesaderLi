@@ -55,6 +55,7 @@ export interface SettingsScreenProps {
   readonly cloud: CloudSync | null;
   /** `null` leaves the calendar connection out altogether. */
   readonly calendarAccount: CalendarAccount | null;
+  readonly onOpenGuide: () => void;
   readonly onDone: () => void;
 }
 
@@ -72,6 +73,7 @@ export function SettingsScreen({
   onDeleteAll,
   cloud,
   calendarAccount,
+  onOpenGuide,
   onDone,
 }: SettingsScreenProps) {
   return (
@@ -124,7 +126,7 @@ export function SettingsScreen({
         {cloud && <DriveSettings cloud={cloud} />}
         <BackupSettings data={data} onRestore={onRestore} />
         {calendarAccount && <CalendarSettings account={calendarAccount} />}
-        <AppLinks />
+        <AppLinks onOpenGuide={onOpenGuide} />
         <DeleteData isSynced={cloud?.isOn ?? false} onDelete={onDeleteAll} />
       </div>
     </Page>

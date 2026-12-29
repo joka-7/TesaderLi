@@ -240,6 +240,7 @@ export function ResultScreen({
             type="button"
             role="tab"
             id={`tab-${name}`}
+            {...(name === "tasks" ? { "data-guide": "tasks" } : {})}
             aria-selected={tab === name}
             aria-controls="tab-panel"
             onClick={() => {
@@ -259,7 +260,7 @@ export function ResultScreen({
           </p>
         ))}
         {family.length > 0 && hasUntagged && (tab === "events" || tab === "tasks") && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-guide="family" className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">של מי ההודעה?</span>
             {family.map((child) => (
               <button

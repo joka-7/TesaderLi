@@ -1,11 +1,14 @@
 /** Which screen is open, kept in the browser's history so the phone's back button works. */
 
 import { useEffect, useState } from "react";
+import type { LessonId } from "../domain/guide";
 
 export type Screen =
   | { readonly name: "home" }
   | { readonly name: "setup" }
   | { readonly name: "settings"; /** Opened to choose the AI. */ readonly isForAi?: boolean }
+  /** Without a lesson, the list of them. */
+  | { readonly name: "guide"; readonly lessonId?: LessonId }
   /** Holds the question itself: a phone may drop this page while the chat app is open. */
   | { readonly name: "chat"; readonly question: string; readonly fileNames: readonly string[] }
   | {

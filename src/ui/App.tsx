@@ -13,6 +13,7 @@ import { chatQuestion } from "../adapters/extractionPrompt";
 import { restoreData, type AppData, type Settings } from "../domain/appData";
 import { israelNow } from "../domain/dates";
 import { findChanges, keepBoth, placeUndated, takeChange } from "../domain/eventChanges";
+import { withTried, type LessonId } from "../domain/guide";
 import type { EventChange, FoundBundle, SavedBundle, ShoppingItem } from "../domain/models";
 import { applyRules, DEFAULT_RULES } from "../domain/ruleEngine";
 import { rememberPrice, withKnownPrices } from "../domain/shopping";
@@ -23,6 +24,8 @@ import type { ExtractionInput, ExtractorPort } from "../ports/extractorPort";
 import type { StoragePort } from "../ports/storagePort";
 import { Alert } from "./components/Alert";
 import { ChatScreen } from "./components/ChatScreen";
+import { GuideCard } from "./components/GuideCard";
+import { GuideScreen } from "./components/GuideScreen";
 import { HomeScreen } from "./components/HomeScreen";
 import { NewVersionBar } from "./components/NewVersionBar";
 import { ResultScreen } from "./components/ResultScreen";
@@ -46,6 +49,8 @@ export interface AppProps {
   /** Both `null` when this copy of the app was built without them. */
   readonly cloud: CloudPort | null;
   readonly calendarAccount: CalendarAccountPort | null;
+  /** This is a first visit, so the guide is offered. */
+  readonly isGuideOffered: boolean;
   /** What Android shared into the app, if that is how it was opened. */
   readonly initialDraft?: ExtractionInput;
   /** Calls back when a newer version is ready to open. Returns how to stop. Left out in development. */
@@ -59,6 +64,7 @@ export function App({
   calendarFile,
   cloud: cloudPort,
   calendarAccount: calendarPort,
+  isGuideOffered,
   initialDraft = EMPTY_DRAFT,
   watchForNewVersion,
 }: AppProps) {
@@ -76,11 +82,13 @@ export function App({
   );
   /** The message sorted last. Never stored; it is only for an app that plans from the text itself. */
   const [lastMessage, setLastMessage] = useState({ bundleId: "", text: "" });
+  const [guide, setGuide] = useState(() => storage.loadGuide());
+  const [isOffering, setIsOffering] = useState(isGuideOffered);
   const [hasNewVersion, setHasNewVersion] = useState(false);
   useEffect(() => showTheme(data.settings.theme), [data.settings.theme]);
   useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
   // Loading again would drop a message or a chat reply that isn't sorted yet.
-  const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat";
+  const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat" && screen.name !== "guide";
 
   function updateBundle(id: string, update: (bundle: SavedBundle) => SavedBundle): void {
     change((now) => ({ ...now, bundles: now.bundles.map((bundle) => (bundle.id === id ? update(bundle) : bundle)) }));
@@ -146,6 +154,21 @@ export function App({
     change((now) => ({ ...now, prices: rememberPrice(now.prices, item) }));
   }
 
+  function openGuide(lessonId?: LessonId): void {
+    setIsOffering(false);
+    open({ name: "guide", ...(lessonId ? { lessonId } : {}) });
+  }
+
+  function rememberTried(id: LessonId): void {
+    const next = withTried(guide, id);
+    setGuide(next);
+    try {
+      storage.saveGuide(next);
+    } catch (error) {
+      console.error(error); // the list just doesn't show it as tried next time
+    }
+  }
+
   function restore(backup: AppData): void {
     change((now) => restoreData(now, backup, new Date()));
   }
@@ -193,7 +216,22 @@ export function App({
           onDeleteAll={deleteAll}
           cloud={cloud}
           calendarAccount={calendarAccount}
+          onOpenGuide={() => openGuide()}
           onDone={goHome}
+        />
+      ) : screen.name === "guide" ? (
+        <GuideScreen
+          lessonId={screen.lessonId}
+          tried={guide.tried}
+          isAiReady={isConfigReady(config) || favorite !== null}
+          hiddenApps={data.settings.hiddenApps ?? []}
+          calendarLink={calendarLink}
+          calendarFile={calendarFile}
+          onTried={rememberTried}
+          onOpenLesson={openGuide}
+          onOpenAi={isConfigReady(config) || favorite !== null ? openAiSettings : () => open({ name: "setup" })}
+          onOpenSettings={openSettings}
+          onClose={goHome}
         />
       ) : screen.name === "chat" && favorite ? (
         <ChatScreen
@@ -239,6 +277,15 @@ export function App({
           onOpenBundle={openBundleAt}
           onSync={cloud?.needsSignIn && cloud.isBehind ? () => void cloud.sync() : null}
           onOpenSettings={openSettings}
+        />
+      )}
+      {isOffering && screen.name === "home" && !draft.text && draft.files.length === 0 && (
+        <GuideCard
+          text="רוצים לנסות? שלושה צעדים על הודעה לדוגמה, חצי דקה."
+          buttons={[
+            { text: "נתחיל", onClick: () => openGuide("basics"), isMain: true },
+            { text: "לא עכשיו", onClick: () => setIsOffering(false) },
+          ]}
         />
       )}
     </>

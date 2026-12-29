@@ -92,7 +92,7 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
   const [editedId, setEditedId] = useState<string | null>(null);
   const { cost, isEstimate, unpriced } = totalOf(items);
   return (
-    <>
+    <div data-guide="shopping">
       {byDepartment(items).map(({ department, items: group }) => (
         <section key={department}>
           <h2 className="mt-4 mb-1.5 font-bold first:mt-0">{DEPARTMENT_NAMES[department]}</h2>
@@ -151,6 +151,6 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
           {unpriced > 0 && (unpriced === 1 ? "למוצר אחד אין מחיר." : `ל-${unpriced} מוצרים אין מחיר.`)}
         </p>
       </section>
-    </>
+    </div>
   );
 }

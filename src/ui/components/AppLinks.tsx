@@ -40,9 +40,15 @@ function InstallRow() {
   );
 }
 
-export function AppLinks() {
+export function AppLinks({ onOpenGuide }: { readonly onOpenGuide: () => void }) {
   return (
     <ul className="card divide-y divide-line py-0">
+      <Row>
+        <span>הדרכה קצרה</span>
+        <button type="button" className={ACTION} onClick={onOpenGuide}>
+          פתיחה
+        </button>
+      </Row>
       <InstallRow />
       <Row>
         <span>משוב במייל</span>
