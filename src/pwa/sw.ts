@@ -26,4 +26,4 @@ registerRoute(
 );
 
 // The privacy page is a file of its own, not a screen of the app.
-registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/privacy\.html$/] }));
+registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/privacy\.html$/, /^\/phone\.html$/] }));
