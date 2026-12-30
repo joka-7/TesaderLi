@@ -3,11 +3,11 @@ import { arrive, expectAccessible, DATA } from "./support";
 
 test("keeps one shopping list from every message", async ({ page }) => {
   await arrive(page, DATA);
-  await page.getByRole("button", { name: "כל רשימת הקניות (2)" }).click();
+  await page.getByRole("button", { name: /^רשימת קניות \(2\)/ }).click();
   await expectAccessible(page);
   await page.getByRole("checkbox", { name: /חלב/ }).check();
   await page.getByRole("button", { name: "חזרה" }).click();
-  await expect(page.getByRole("button", { name: "כל רשימת הקניות (1)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^רשימת קניות \(1\)/ })).toBeVisible();
 });
 
 test("adds by hand, deletes and brings back", async ({ page }) => {
@@ -27,7 +27,7 @@ test("adds by hand, deletes and brings back", async ({ page }) => {
 
 test("shows undated tasks and searches", async ({ page }) => {
   await arrive(page, DATA);
-  await expect(page.getByRole("heading", { name: "בלי תאריך" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /להחתים טופס/ })).toBeVisible();
   await page.getByRole("searchbox").fill("סופר");
   await expect(page.getByRole("button", { name: /^קניות לסופר/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^הודעה מהכיתה/ })).toHaveCount(0);

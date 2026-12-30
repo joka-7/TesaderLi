@@ -138,7 +138,7 @@ export function ResultScreen({
     handOver(`${name}.${extension}`, mimeType, calendarFile.fileFor(chosen, bundle.id, new Date()));
   }
 
-  function calendarActions(event: CalendarEventItem, namesReminders = false) {
+  function calendarActions(event: CalendarEventItem, namesReminders = false, hasOwnFile = false) {
     return adds ? (
       <AccountActions event={event} adds={adds} />
     ) : (
@@ -146,7 +146,7 @@ export function ResultScreen({
         event={event}
         googleLink={calendarLink.linkFor(event)}
         namesReminders={namesReminders}
-        onFile={() => addByFile([event], event.title)}
+        onFile={hasOwnFile ? undefined : () => addByFile([event], event.title)}
       />
     );
   }
@@ -291,8 +291,11 @@ export function ResultScreen({
                 key={child.id}
                 type="button"
                 onClick={() => tagTheRest(child)}
-                className="min-h-10 rounded-full border border-line bg-card px-4"
+                className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-4"
               >
+                <span aria-hidden="true" className={`tag-${family.indexOf(child) % 5} rounded-full`}>
+                  <span className="block size-2.5 rounded-full bg-current" />
+                </span>
                 {child.name}
               </button>
             ))}
@@ -342,10 +345,11 @@ export function ResultScreen({
                   eventMessage(bundle, event, family.find(({ id }) => id === event.childId)?.name),
                 )}
                 appButton={appButtonOf(event)}
+                onFile={adds ? undefined : () => addByFile([event], event.title)}
                 onEdit={() => setEditedId(event.id)}
                 onRemindersChange={(reminders) => changeEvent(event.id, (now) => ({ ...now, reminders }))}
               >
-                {calendarActions(event)}
+                {calendarActions(event, false, true)}
               </EventCard>
             ),
           )}
