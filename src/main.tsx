@@ -11,6 +11,7 @@ import { shouldOffer } from "./domain/guide";
 import { watchForNewVersion } from "./pwa/newVersion";
 import { takeShared, type SharedInput } from "./pwa/shareInbox";
 import { App } from "./ui/App";
+import { CrashScreen } from "./ui/components/CrashScreen";
 import { watchInstall } from "./ui/install";
 import { showLanguage } from "./ui/language";
 import { pushScreen } from "./ui/screens";
@@ -71,16 +72,18 @@ if (!root) throw new Error("index.html has no #root");
 
 createRoot(root).render(
   <StrictMode>
-    <App
-      extractor={dispatcherExtractor()}
-      storage={storage}
-      calendarLink={googleCalLink}
-      calendarFile={icsExporter}
-      cloud={cloud}
-      calendarAccount={calendarAccount}
-      isGuideOffered={isGuideOffered}
-      {...(import.meta.env.PROD && "serviceWorker" in navigator ? { watchForNewVersion } : {})}
-      {...(initialDraft ? { initialDraft } : {})}
-    />
+    <CrashScreen load={storage.load}>
+      <App
+        extractor={dispatcherExtractor()}
+        storage={storage}
+        calendarLink={googleCalLink}
+        calendarFile={icsExporter}
+        cloud={cloud}
+        calendarAccount={calendarAccount}
+        isGuideOffered={isGuideOffered}
+        {...(import.meta.env.PROD && "serviceWorker" in navigator ? { watchForNewVersion } : {})}
+        {...(initialDraft ? { initialDraft } : {})}
+      />
+    </CrashScreen>
   </StrictMode>,
 );

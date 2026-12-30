@@ -26,6 +26,7 @@ describe("driveCloud", () => {
     await phone.cloud.connect();
     await phone.cloud.push([record("a"), record("b")]);
     await laptop.cloud.connect();
+    await laptop.cloud.pull(); // as the app does: a write is then stamped after what it has read
     await laptop.cloud.push([record("b", 2)]);
     expect(await phone.cloud.pull()).toEqual(expect.arrayContaining([record("a"), record("b", 2)]));
     expect([...google.files.values()].map(({ name }) => name.startsWith("tesaderli-"))).toEqual([true, true]);

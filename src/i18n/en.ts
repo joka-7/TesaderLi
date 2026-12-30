@@ -13,6 +13,7 @@ const SHARE = `in WhatsApp: press and hold the message, "Share", and choose "${i
 export const en: Texts = {
   direction: "ltr",
   locale: "en-GB",
+  privacyUrl: "/privacy-en.html",
   appName: "TesaderLi",
   sort: "Sort it out",
 
@@ -120,10 +121,17 @@ export const en: Texts = {
     sync: "Sync",
     previous: "Sorted before",
     shareHint: "On Android, once the app is on your home screen, you can also share here straight from WhatsApp.",
-    privacy: "Privacy (in Hebrew)",
+    privacy: "Privacy",
     upcoming: "Coming up",
     whose: "Whose to show",
     everyone: "Everyone",
+    overdue: "Overdue",
+    undated: "No date",
+    search: "Search what was sorted",
+    noMatches: "Nothing found.",
+    showAll: "Show all",
+    shoppingList: (count) => `The whole shopping list (${count})`,
+    addByHand: "+ Add by hand",
     nothingAhead: "Nothing coming up here.",
     whole: "Everything ahead",
   },
@@ -143,6 +151,9 @@ export const en: Texts = {
     tasks: (amount) => `Tasks (${amount})`,
     shopping: (amount) => `Shopping (${amount})`,
     contacts: (amount) => `Contacts (${amount})`,
+    deleteMessage: "Delete this message",
+    deleteQuestion: "Delete this message and everything found in it?",
+    deleteNote: "What is already in your calendar stays there.",
     noEvents: "No events here",
     noTasks: "No tasks here",
     skipped: (amount) =>
@@ -293,7 +304,7 @@ export const en: Texts = {
     installApple: 'In Safari: the share button, then "Add to Home Screen".',
     installByHand: 'In the browser\'s menu: "Install app" or "Add to Home screen".',
     feedback: "Feedback by email",
-    privacy: "Privacy (in Hebrew)",
+    privacy: "Privacy",
     maker: "Who made the app",
     website: "Website",
   },
@@ -303,8 +314,30 @@ export const en: Texts = {
     note: "A file with everything kept here: events, tasks, shopping, contacts and settings. The AI key isn't in the file.",
     save: "Save a backup",
     restore: "Restore a file",
+    password: "Password for the file (optional)",
+    passwordNote: "With a password the file is saved encrypted. A forgotten password can't be recovered.",
+    locked: "The file is locked. Type the right password and choose the file again.",
     restored: "✓ The backup was restored, together with what was already here.",
     unreadable: "This isn't a TesaderLi backup file, or it is damaged.",
+  },
+
+  byHand: {
+    title: "Add by hand",
+    what: "What to add",
+    event: "Event",
+    task: "Task",
+    item: "Shopping",
+    shoppingTitle: "Shopping list",
+  },
+  undo: {
+    removed: "Deleted",
+    undo: "Undo",
+  },
+
+  crash: {
+    title: "Something went wrong",
+    note: "What is kept on the phone wasn't deleted. You can open the app again, or save a backup first.",
+    reopen: "Open again",
   },
 
   deletion: {

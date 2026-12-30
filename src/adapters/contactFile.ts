@@ -13,7 +13,7 @@ export function contactFile({ name, role, phone }: ContactItem): string {
     `N:;${escapeText(name)};;;`,
     `FN:${escapeText(name)}`,
     ...(role ? [`NOTE:${escapeText(role)}`] : []),
-    ...(phone ? [`TEL;TYPE=CELL:${internationalPhone(phone)}`] : []),
+    ...(phone ? [`TEL;TYPE=CELL:${escapeText(internationalPhone(phone))}`] : []),
     "END:VCARD",
   ].join("\r\n")}\r\n`;
 }

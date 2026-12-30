@@ -1,7 +1,9 @@
 import { mergeData, type AppData } from "../domain/appData";
+import { israelNow } from "../domain/dates";
 import { readProgress } from "../domain/guide";
 import type { SavedBundle } from "../domain/models";
 import { readAppData, readFirstVersion } from "../domain/storedData";
+import { trimBundles } from "../domain/trim";
 import type { CalendarConnection, WritableCalendar } from "../ports/calendarAccountPort";
 import type { StoragePort } from "../ports/storagePort";
 
@@ -59,7 +61,7 @@ export function localStorageRepo(
     load,
     save(data) {
       const merged = mergeData(load(), data);
-      const kept = { ...merged, bundles: merged.bundles.slice(0, MAX_BUNDLES) };
+      const kept = { ...merged, bundles: trimBundles(merged.bundles, MAX_BUNDLES, israelNow(new Date()).date) };
       storage.setItem(KEY, JSON.stringify(kept));
       storage.removeItem(FIRST_BUNDLES_KEY);
       storage.removeItem(FIRST_REMINDERS_KEY);

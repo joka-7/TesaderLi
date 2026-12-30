@@ -6,6 +6,10 @@ import type { LessonId } from "../domain/guide";
 export type Screen =
   | { readonly name: "home" }
   | { readonly name: "setup" }
+  /** Every message's shopping together. */
+  | { readonly name: "shopping" }
+  /** Writing an event, a task or an item without a message. */
+  | { readonly name: "add" }
   | { readonly name: "settings"; /** Opened to choose the AI. */ readonly isForAi?: boolean }
   /** Without a lesson, the list of them. */
   | { readonly name: "guide"; readonly lessonId?: LessonId }

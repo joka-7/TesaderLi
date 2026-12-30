@@ -31,7 +31,7 @@ export function GuideMenu({ nameOf, tried, onChoose, onClose }: GuideMenuProps) 
         <h2 id="guide-menu" className="text-lg font-bold">
           {t.guide.menu}
         </h2>
-        <button type="button" onClick={onClose} aria-label={t.close} className="-m-2 p-2 text-muted">
+        <button type="button" onClick={onClose} aria-label={t.close} className="icon-btn -m-2 text-muted">
           <Icon name="close" />
         </button>
       </div>

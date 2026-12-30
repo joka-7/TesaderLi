@@ -21,6 +21,7 @@ const andLast = (text: string): string => `ו${/^\d/.test(text) ? "-" : ""}${tex
 export const he = {
   direction: "rtl" as "rtl" | "ltr",
   locale: "he-IL",
+  privacyUrl: "/privacy.html",
   appName: "תסדר לי",
   /** The button that sorts a message. */
   sort: "תסדר לי",
@@ -142,6 +143,13 @@ export const he = {
     upcoming: "בקרוב",
     whose: "של מי להציג",
     everyone: "כולם",
+    overdue: "באיחור",
+    undated: "בלי תאריך",
+    search: "חיפוש בסידורים",
+    noMatches: "לא נמצא כלום.",
+    showAll: "להציג הכול",
+    shoppingList: (count: number) => `כל רשימת הקניות (${count})`,
+    addByHand: "+ הוספה ידנית",
     nothingAhead: "אין כאן כלום בקרוב.",
     whole: "כל מה שבהמשך",
   },
@@ -161,6 +169,9 @@ export const he = {
     tasks: (count: number) => `משימות (${count})`,
     shopping: (count: number) => `קניות (${count})`,
     contacts: (count: number) => `אנשי קשר (${count})`,
+    deleteMessage: "מחיקת ההודעה",
+    deleteQuestion: "למחוק את ההודעה וכל מה שנמצא בה?",
+    deleteNote: "מה שכבר נוסף ליומן נשאר ביומן.",
     noEvents: "אין כאן אירועים",
     noTasks: "אין כאן משימות",
     skipped: (count: number) =>
@@ -319,8 +330,30 @@ export const he = {
     note: "קובץ עם כל מה ששמור כאן: אירועים, משימות, קניות, אנשי קשר והגדרות. מפתח ה-AI לא נכנס לקובץ.",
     save: "שמירת גיבוי",
     restore: "שחזור מקובץ",
+    password: "סיסמה לקובץ (לא חובה)",
+    passwordNote: "עם סיסמה הקובץ נשמר מוצפן. אם שוכחים אותה אי אפשר לשחזר.",
+    locked: "הקובץ נעול. כותבים את הסיסמה הנכונה ובוחרים את הקובץ שוב.",
     restored: "✓ הגיבוי שוחזר, יחד עם מה שכבר היה כאן.",
     unreadable: "זה לא קובץ גיבוי של תסדר לי, או שהוא נפגם.",
+  },
+
+  byHand: {
+    title: "הוספה ידנית",
+    what: "מה להוסיף",
+    event: "אירוע",
+    task: "משימה",
+    item: "קנייה",
+    shoppingTitle: "רשימת קניות",
+  },
+  undo: {
+    removed: "נמחק",
+    undo: "להחזיר",
+  },
+
+  crash: {
+    title: "משהו השתבש",
+    note: "מה ששמור בטלפון לא נמחק. אפשר לפתוח מחדש, או לשמור גיבוי קודם.",
+    reopen: "לפתוח מחדש",
   },
 
   deletion: {

@@ -58,7 +58,7 @@ function privacyMatchesBuild(env: Readonly<Record<string, string>>): Plugin {
 
 export default defineConfig(({ mode }) => ({
   build: {
-    rolldownOptions: { input: ["index.html", "privacy.html"] },
+    rolldownOptions: { input: ["index.html", "privacy.html", "privacy-en.html", "privacy-fr.html"] },
   },
   plugins: [
     react(),

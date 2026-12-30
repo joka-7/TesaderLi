@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { bundleCaption, tasksLeftLabel } from "../../domain/labels";
 import type { Child, SavedBundle } from "../../domain/models";
+import { searchBundles } from "../../domain/search";
 import type { ExtractionInput } from "../../ports/extractorPort";
 import { t } from "../../i18n";
 import { errorText, type ErrorText } from "../errorText";
@@ -8,6 +9,9 @@ import { Alert } from "./Alert";
 import { Icon, type IconProps } from "./Icon";
 import { Page } from "./Page";
 import { UpcomingList } from "./UpcomingList";
+
+/** Older ones wait behind a button. */
+const FIRST_SHOWN = 10;
 
 const PICKERS: readonly {
   readonly name: "image" | "camera" | "pdf";
@@ -31,6 +35,9 @@ export interface HomeScreenProps {
   /** Changes wait for the person to sign in to Drive again; `null` when nothing waits. */
   readonly onSync: (() => void) | null;
   readonly onOpenSettings: () => void;
+  /** Both left out in the guide. */
+  readonly onOpenShopping?: () => void;
+  readonly onAddByHand?: () => void;
 }
 
 export function HomeScreen({
@@ -42,8 +49,15 @@ export function HomeScreen({
   onOpenBundle,
   onSync,
   onOpenSettings,
+  onOpenShopping,
+  onAddByHand,
 }: HomeScreenProps) {
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [isAllShown, setIsAllShown] = useState(false);
+  const found = searchBundles(bundles, query);
+  const listed = isAllShown || query.trim() ? found : found.slice(0, FIRST_SHOWN);
+  const toBuy = bundles.reduce((sum, bundle) => sum + bundle.shopping.filter((item) => !item.bought).length, 0);
   const [problem, setProblem] = useState<ErrorText | null>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -79,7 +93,7 @@ export function HomeScreen({
       title={t.appName}
       logo="/icons/pwa-192x192.png"
       action={
-        <button type="button" onClick={onOpenSettings} aria-label={t.settings} className="-me-2 p-2">
+        <button type="button" onClick={onOpenSettings} aria-label={t.settings} className="icon-btn -me-2">
           <Icon name="settings" />
         </button>
       }
@@ -140,7 +154,7 @@ export function HomeScreen({
                   disabled={busy}
                   aria-label={t.remove(file.name)}
                   onClick={() => onDraftChange({ ...draft, files: draft.files.filter((f) => f !== file) })}
-                  className="-me-2 p-2 text-muted"
+                  className="icon-btn -me-2 text-muted"
                 >
                   <Icon name="close" size={18} />
                 </button>
@@ -162,6 +176,16 @@ export function HomeScreen({
           </button>
         )}
         {problem && <Alert {...problem} />}
+        {onAddByHand && !busy && (
+          <button type="button" onClick={onAddByHand} className="mt-1 w-full py-2.5 font-medium text-accent">
+            {t.home.addByHand}
+          </button>
+        )}
+        {onOpenShopping && toBuy > 0 && (
+          <button type="button" onClick={onOpenShopping} className="btn-outline mt-2">
+            {t.home.shoppingList(toBuy)}
+          </button>
+        )}
 
         <UpcomingList bundles={bundles} family={family} onOpen={onOpenBundle} />
 
@@ -170,8 +194,19 @@ export function HomeScreen({
             <h2 id="previous" className="mt-6 mb-2 text-lg font-bold">
               {t.home.previous}
             </h2>
+            {bundles.length > 1 && (
+              <input
+                type="search"
+                className="field mb-2.5 bg-card"
+                aria-label={t.home.search}
+                placeholder={t.home.search}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            )}
+            {found.length === 0 && <p className="py-2 text-muted">{t.home.noMatches}</p>}
             <ul className="space-y-2.5">
-              {bundles.map((bundle) => (
+              {listed.map((bundle) => (
                 <li key={bundle.id}>
                   <button
                     type="button"
@@ -189,11 +224,16 @@ export function HomeScreen({
                 </li>
               ))}
             </ul>
+            {listed.length < found.length && (
+              <button type="button" onClick={() => setIsAllShown(true)} className="mt-1 w-full py-2.5 font-medium text-accent">
+                {t.home.showAll}
+              </button>
+            )}
           </section>
         )}
         <p className="mt-4 text-sm text-muted">
           {t.home.shareHint}{" "}
-          <a href="/privacy.html" className="font-medium whitespace-nowrap text-accent">
+          <a href={t.privacyUrl} className="font-medium whitespace-nowrap text-accent">
             {t.home.privacy}
           </a>
         </p>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Confidentialité · TesaderLi</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/pwa-192x192.png" />
+    <style>
+      body {
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 3rem;
+        font: 1rem/1.6 system-ui, sans-serif;
+        color: light-dark(#12233a, #e8eff6);
+        background: light-dark(#f3f6f9, #0d1826);
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        margin: 1.75rem 0 0.25rem;
+        font-size: 1.1rem;
+      }
+      p {
+        margin: 0.4rem 0;
+      }
+      a {
+        color: light-dark(#0b7299, #62c3e6);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+    <p><a href="/">Retour à l'application</a> · <a href="/privacy.html" lang="he">עברית</a> · <a href="/privacy-en.html" lang="en">English</a></p>
+    <h1>Confidentialité dans TesaderLi</h1>
+    <p>TesaderLi fonctionne dans votre navigateur. Elle n'a pas de serveur, pas de comptes, pas de suivi et pas de publicité.</p>
+
+    <h2>Ce qui est conservé, et où</h2>
+    <p>Les réglages, la clé d'IA, les prénoms des enfants et tout ce qui est trouvé dans les messages (événements, tâches, courses et contacts) sont conservés dans votre navigateur. Les messages et les fichiers eux-mêmes ne sont pas gardés une fois triés. « Supprimer toutes les données », dans les réglages, efface tout de cet appareil.</p>
+    <p>Le fichier de sauvegarde reste chez vous et contient tout sauf la clé d'IA. Vous pouvez le verrouiller par un mot de passe ; sans mot de passe, rangez-le en lieu privé.</p>
+
+    <h2>Ce qui est envoyé, et à qui</h2>
+    <p>Quand vous demandez de trier un message, le message, les images et les prénoms des enfants ajoutés dans les réglages vont directement du navigateur au service d'IA choisi, avec votre clé. Sans clé, le message passe par le chat choisi lorsque vous l'ouvrez ou que vous l'y collez. Ce qui arrive à ce service est soumis à ses conditions.</p>
+    <p>Le fichier d'agenda est créé sur votre téléphone ou votre ordinateur, et l'application ne l'envoie à aucun service. Le lien vers le site de Google Agenda l'ouvre avec les détails de l'événement. Les boutons WhatsApp, Waze, appel et e-mail ouvrent leur application avec les détails de la fiche, et seulement après un appui. Aucun contact n'est enregistré sans votre appui.</p>
+    <p>Il y a aussi des boutons vers d'autres applications du même développeur : KanDOne, Az Kavanu, StepByLearn et AppMyTrip. Seul un appui transmet quelque chose, et seulement à l'application choisie : la tâche, le cours ou l'examen, et pour un voyage le message lui-même. Les détails passent dans la partie du lien que le navigateur n'envoie pas au site, et l'autre application les montre avant tout enregistrement. Chaque bouton peut être désactivé dans les réglages.</p>
+    <p>Le site est hébergé par Vercel, qui reçoit une adresse IP et des informations sur le navigateur à chaque chargement, comme tout hébergeur.</p>
+
+    <!-- google-drive:start -->
+    <h2>Synchronisation avec Google Drive</h2>
+    <p>La synchronisation est facultative. En vous connectant, vous autorisez l'application à garder des fichiers dans un dossier caché de votre Drive, qu'elle seule voit. Elle ne voit pas vos autres fichiers.</p>
+    <p>On y conserve les événements, les tâches, les courses, les contacts, les prénoms des enfants et les réglages, mais pas la clé d'IA. Les données vont directement entre le navigateur et Google, et à personne d'autre.</p>
+    <p>Google communique aussi à l'application le nom et l'adresse e-mail du compte, pour afficher lequel est connecté. Ils sont gardés dans votre navigateur avec le jeton d'accès, valable environ une heure.</p>
+    <p>« Déconnecter » arrête la synchronisation, et « Supprimer de Drive » efface ce qui y est conservé. Vous pouvez aussi retirer l'autorisation dans <a href="https://myaccount.google.com/connections" rel="noreferrer">les applications connectées à votre compte Google</a>.</p>
+    <!-- google-drive:end -->
+
+    <!-- google-calendar:start -->
+    <h2>Connexion à Google Agenda</h2>
+    <p>La connexion est facultative. Il y a deux manières de se connecter.</p>
+    <p><strong>Un nouvel agenda nommé « תסדר לי » :</strong> l'application peut créer ses propres agendas et les gérer. Elle ne voit pas vos autres agendas ni leur contenu.</p>
+    <p>Choisir des agendas existants donne deux autres autorisations :</p>
+    <p><strong>Voir la liste des agendas :</strong> pour choisir où ajouter.</p>
+    <p><strong>Modifier les événements :</strong> pour ajouter les événements choisis et mettre à jour ceux que l'application a ajoutés. Elle ne lit ni ne modifie vos autres événements.</p>
+    <p>Les noms et identifiants des agendas, dont l'un est votre adresse e-mail, restent dans votre navigateur. L'identifiant de l'agenda « תסדר לי » est conservé avec les réglages, y compris dans les sauvegardes et dans Drive, pour éviter d'en créer un second. Le jeton d'accès ne reste qu'en mémoire et disparaît à la fermeture. Rien de votre agenda n'est envoyé au service d'IA ni à quiconque.</p>
+    <p>Pour arrêter : « Déconnecter » dans les réglages, ou <a href="https://myaccount.google.com/connections" rel="noreferrer">les applications connectées à votre compte Google</a>.</p>
+    <!-- google-calendar:end -->
+
+    <p>Mis à jour le 30 décembre 2026</p>
+    </main>
+  </body>
+</html>

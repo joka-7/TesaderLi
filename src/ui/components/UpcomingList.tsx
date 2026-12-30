@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { dayLabel, israelNow } from "../../domain/dates";
+import { dayLabel, israelNow, shortDate } from "../../domain/dates";
 import type { Child, SavedBundle } from "../../domain/models";
 import { plainTitle } from "../../domain/ruleEngine";
-import { upcomingDays, type UpcomingItem } from "../../domain/upcoming";
+import { overdueTasks, undatedTasks, upcomingDays, type UpcomingItem } from "../../domain/upcoming";
 import { t } from "../../i18n";
 import { ChildTag } from "./ChildTag";
 import { Choices } from "./Choices";
@@ -34,7 +34,9 @@ export function UpcomingList({ bundles, family, onOpen }: UpcomingListProps) {
   const today = israelNow(new Date()).date;
   const childId = family.some(({ id }) => id === chosen) ? chosen : EVERYONE;
   const all = upcomingDays(bundles, today);
-  if (all.length === 0) return null;
+  if (all.length === 0 && overdueTasks(bundles, today).length === 0 && undatedTasks(bundles).length === 0) return null;
+  const late = overdueTasks(bundles, today, childId || undefined);
+  const undated = undatedTasks(bundles, childId || undefined);
   const days = childId ? upcomingDays(bundles, today, childId) : all;
   const shown = isWhole ? days : days.slice(0, FIRST_DAYS);
 
@@ -51,7 +53,25 @@ export function UpcomingList({ bundles, family, onOpen }: UpcomingListProps) {
           onChange={setChosen}
         />
       )}
-      {days.length === 0 && <p className="py-4 text-muted">{t.home.nothingAhead}</p>}
+      {late.length > 0 && (
+        <section>
+          <h3 className="mt-3.5 mb-1.5 font-bold text-alert-ink">{t.home.overdue}</h3>
+          <ul className="card divide-y divide-line py-0">
+            {late.map(({ bundleId, task }) => (
+              <li key={`${bundleId}/${task.id}`}>
+                <button type="button" onClick={() => onOpen(bundleId, task.id)} className="flex w-full items-center gap-3 py-3 text-start">
+                  <span className="w-15 shrink-0 font-bold text-alert-ink ltr:w-17">{shortDate(task.dueDate)}</span>
+                  <span dir="auto" className="own-text min-w-0 flex-1 truncate">
+                    {task.title}
+                  </span>
+                  <ChildTag childId={task.childId} family={family} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {days.length === 0 && late.length === 0 && undated.length === 0 && <p className="py-4 text-muted">{t.home.nothingAhead}</p>}
       {shown.map(({ date, items }) => (
         <section key={date}>
           <h3 className="mt-3.5 mb-1.5 font-bold first-letter:uppercase">{date === today ? `${t.dates.today}, ${dayLabel(date)}` : dayLabel(date)}</h3>
@@ -77,7 +97,25 @@ export function UpcomingList({ bundles, family, onOpen }: UpcomingListProps) {
           </ul>
         </section>
       ))}
-      {days.length > shown.length && (
+      {undated.length > 0 && (
+        <section>
+          <h3 className="mt-3.5 mb-1.5 font-bold">{t.home.undated}</h3>
+          <ul className="card divide-y divide-line py-0">
+            {(isWhole ? undated : undated.slice(0, FIRST_DAYS)).map(({ bundleId, task }) => (
+              <li key={`${bundleId}/${task.id}`}>
+                <button type="button" onClick={() => onOpen(bundleId, task.id)} className="flex w-full items-center gap-3 py-3 text-start">
+                  <span className="w-15 shrink-0 font-bold ltr:w-17">{t.tasks.words[task.category]}</span>
+                  <span dir="auto" className="own-text min-w-0 flex-1 truncate">
+                    {task.title}
+                  </span>
+                  <ChildTag childId={task.childId} family={family} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {(days.length > shown.length || (!isWhole && undated.length > FIRST_DAYS)) && (
         <button type="button" onClick={() => setIsWhole(true)} className="mt-1 w-full py-2 font-medium text-accent">
           {t.home.whole}
         </button>

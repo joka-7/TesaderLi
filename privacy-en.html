@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Privacy · TesaderLi</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/pwa-192x192.png" />
+    <style>
+      body {
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 3rem;
+        font: 1rem/1.6 system-ui, sans-serif;
+        color: light-dark(#12233a, #e8eff6);
+        background: light-dark(#f3f6f9, #0d1826);
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      h2 {
+        margin: 1.75rem 0 0.25rem;
+        font-size: 1.1rem;
+      }
+      p {
+        margin: 0.4rem 0;
+      }
+      a {
+        color: light-dark(#0b7299, #62c3e6);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+    <p><a href="/">Back to the app</a> · <a href="/privacy.html" lang="he">עברית</a> · <a href="/privacy-fr.html" lang="fr">Français</a></p>
+    <h1>Privacy in TesaderLi</h1>
+    <p>TesaderLi runs in your browser. It has no server of its own, no user accounts, no tracking and no ads.</p>
+
+    <h2>What is kept, and where</h2>
+    <p>The settings, the AI key, the children's names and everything found in messages (events, tasks, shopping and contacts) are kept in your browser. The messages and files themselves aren't kept once they were sorted. "Delete all data" in the settings deletes everything from this device.</p>
+    <p>The backup file is kept by you and holds everything except the AI key. You can lock it with a password; without one, keep it somewhere private.</p>
+
+    <h2>What is sent, and to whom</h2>
+    <p>When you ask to sort a message, the message, the images and the children's names you added in the settings go straight from the browser to the AI service you chose, with your key. Without a key, the message goes to the chat you chose when you open it, or when you paste it there. What reaches that service is covered by its terms.</p>
+    <p>The calendar file is made on your phone or computer, and the app doesn't send it to any service. The link to the Google Calendar website opens it with the event's details. The WhatsApp, Waze, call and mail buttons open their apps with the details of that card, and only after a tap. No contact is saved to your phone without your tap.</p>
+    <p>There are also buttons for other apps by the same developer: KanDOne, Az Kavanu, StepByLearn and AppMyTrip. Only a tap passes anything, and only to the app you chose: the task, the class or the exam, and for a trip the message itself. The details travel in the part of the link that the browser doesn't send to the site, and the other app shows them before anything is saved. Each button can be turned off in the settings.</p>
+    <p>The site is hosted on Vercel, which receives an IP address and browser details whenever the site is loaded, as any host does.</p>
+
+    <!-- google-drive:start -->
+    <h2>Sync with Google Drive</h2>
+    <p>Syncing is your choice, and the app works without it. Connecting lets it keep files in a hidden folder in your Drive that only this app sees. It can't see your other files in Drive.</p>
+    <p>Events, tasks, shopping, contacts, the children's names and the settings are kept there. The AI key isn't. The data goes straight between the browser and Google, and to nobody else.</p>
+    <p>Google also gives the app the account's name and email address, to show which account is connected. They and the access token, valid for about an hour, are kept in your browser.</p>
+    <p>"Disconnect" in the settings stops the syncing, and "Delete from Drive" removes what was kept there. You can also cancel the permission in <a href="https://myaccount.google.com/connections" rel="noreferrer">the apps connected to your Google account</a>.</p>
+    <!-- google-drive:end -->
+
+    <!-- google-calendar:start -->
+    <h2>Connecting Google Calendar</h2>
+    <p>Connecting is your choice, and the app works without it. There are two ways.</p>
+    <p><strong>A new calendar named "תסדר לי":</strong> the app gets permission to create calendars of its own and manage them. It doesn't see your other calendars or what is in them.</p>
+    <p>Choosing calendars you already have gives two other permissions:</p>
+    <p><strong>See the list of calendars:</strong> so you can choose which one to add to.</p>
+    <p><strong>Edit events:</strong> to add the events you chose, and to update an event the app itself added. It doesn't read or change your other events.</p>
+    <p>The calendars' names and ids, one of which is your email address, are kept only in your browser. The id of the "תסדר לי" calendar is kept with the settings, also in backups and in Drive, so that another device doesn't make a second one. The access token itself is only in the page's memory and is gone when you close it. Nothing from your calendar is sent to the AI service or to anyone else.</p>
+    <p>To stop: "Disconnect" in the settings, or <a href="https://myaccount.google.com/connections" rel="noreferrer">the apps connected to your Google account</a>.</p>
+    <!-- google-calendar:end -->
+
+    <p>Updated 30 December 2026</p>
+    </main>
+  </body>
+</html>

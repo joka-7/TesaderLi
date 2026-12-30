@@ -103,7 +103,7 @@ export function ReminderEditor({ reminders, kind, onChange }: ReminderEditorProp
               type="button"
               aria-label={t.reminders.remove}
               onClick={() => onChange(reminders.filter((_, i) => i !== index))}
-              className="-me-1 p-2 text-muted"
+              className="icon-btn -me-1 text-muted"
             >
               <Icon name="close" size={18} />
             </button>

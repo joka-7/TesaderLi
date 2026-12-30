@@ -53,6 +53,7 @@ type Item = Stamped & { readonly id: string };
 export const LISTS = ["events", "tasks", "contacts", "shopping"] as const;
 
 export const childKey = ({ id }: Item): string => `child/${id}`;
+export const bundleKey = ({ id }: Item): string => `bundle/${id}`;
 export const priceItemKey = ({ id }: Item): string => `price/${id}`;
 /** Item ids are only unique within their message. */
 export const itemKey = (bundle: SavedBundle) => ({ id }: Item): string => `${bundle.id}/${id}`;
@@ -90,9 +91,14 @@ export function recordChanges(before: AppData, after: AppData, now: Date): AppDa
     });
   }
 
+  for (const old of before.bundles) {
+    if (!after.bundles.some(({ id }) => id === old.id)) deleted[bundleKey(old)] = updatedAt;
+  }
+
   const bundles = after.bundles.map((bundle): SavedBundle => {
     const known = before.bundles.find(({ id }) => id === bundle.id);
     if (known === bundle) return bundle;
+    delete deleted[bundleKey(bundle)];
     const head = known && isSame(headOf(known), headOf(bundle)) ? known : { updatedAt };
     return {
       ...bundle,
@@ -130,6 +136,14 @@ export function mergeData(a: AppData, b: AppData): AppData {
     const ours = byId.get(theirs.id) ?? theirs;
     const parts = Object.fromEntries(LISTS.map((list) => [list, join<Item>(ours[list], theirs[list], itemKey(theirs))]));
     byId.set(theirs.id, { ...newer(ours, theirs), ...parts });
+  }
+  for (const bundle of byId.values()) {
+    // As with items: gone, unless the message itself changed after it was removed, as a restored one does.
+    // Ticking something in it on another device changes the item, not the message.
+    const removedAt = deleted[bundleKey(bundle)];
+    if (!removedAt) continue;
+    if (changedAt(bundle) <= removedAt) byId.delete(bundle.id);
+    else delete deleted[bundleKey(bundle)];
   }
   return {
     version: DATA_VERSION,
