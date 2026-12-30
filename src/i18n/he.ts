@@ -282,6 +282,7 @@ export const he = {
   },
 
   preferences: {
+    groups: { family: "משפחה ושפה", look: "מראה ותזכורות", ai: "AI ואפליקציות", backup: "גיבוי ופרטים" },
     language: "שפה",
     translateItems: "לתרגם גם אירועים ומשימות",
     translateItemsHint: "מההודעה הבאה, ה-AI יכתוב אותם בעברית גם כשההודעה בשפה אחרת. המקום ושמות אנשי הקשר נשארים כמו בהודעה.",
@@ -338,6 +339,7 @@ export const he = {
   },
 
   byHand: {
+    addItem: "הוספת מוצר",
     title: "הוספה ידנית",
     what: "מה להוסיף",
     event: "אירוע",

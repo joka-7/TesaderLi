@@ -7,6 +7,7 @@ import {
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
 import { ModelPicker } from "modeldispatcher-react-ui";
+import type { ReactNode } from "react";
 import { THEMES, type AppData, type Settings } from "../../domain/appData";
 import type { Child } from "../../domain/models";
 import type { ReminderDefaults } from "../../domain/ruleEngine";
@@ -32,6 +33,15 @@ function aiSummary(config: AgentConfig, favorite: ExternalChatProviderId | null)
     return t.preferences.aiKeys(names.join(", "));
   }
   return favorite ? t.preferences.aiChat(EXTERNAL_CHAT_PROVIDERS[favorite].name) : t.preferences.aiMissing;
+}
+
+function Group({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <section aria-label={title} className="card settings-group">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
 }
 
 export interface SettingsScreenProps {
@@ -83,45 +93,55 @@ export function SettingsScreen({
       }
     >
       <div className="space-y-3 px-4 py-4">
-        <LanguageSettings settings={data.settings} onChange={onSettingsChange} />
-        <div className="card divide-y divide-line py-0">
-          <SettingsRow title={t.preferences.reminders} summary={t.preferences.remindersSummary}>
-            <ReminderSettings
-              defaults={reminderDefaults}
-              onChange={(reminders) => onSettingsChange({ reminders })}
+        <Group title={t.preferences.groups.family}>
+          <FamilySettings family={data.children} onChange={onFamilyChange} />
+          <LanguageSettings settings={data.settings} onChange={onSettingsChange} />
+        </Group>
+        <Group title={t.preferences.groups.look}>
+          <section aria-labelledby="look" className="card">
+            <h3 id="look" className="mb-2 text-base font-bold">
+              {t.preferences.theme}
+            </h3>
+            <Choices
+              label={t.preferences.theme}
+              options={THEMES.map((theme) => ({ value: theme, text: t.preferences.themes[theme] }))}
+              value={data.settings.theme ?? "system"}
+              onChange={(theme) => onSettingsChange({ theme })}
             />
-          </SettingsRow>
-          <SettingsRow title={t.preferences.ai} summary={aiSummary(config, favorite)} isOpenAtFirst={isForAi || (!isConfigReady(config) && favorite === null)}>
-            <p className="mb-4 rounded-[9px] bg-note px-2.5 py-2 text-sm">{t.preferences.aiNote}</p>
-            <ModelPicker
-              config={config}
-              onConfigChange={onConfigChange}
-              externalChatFavorite={favorite}
-              onExternalChatFavoriteChange={onFavoriteChange}
-              locale={data.settings.language ?? DEFAULT_LANGUAGE}
+          </section>
+          <div className="card py-0">
+            <SettingsRow title={t.preferences.reminders} summary={t.preferences.remindersSummary}>
+              <ReminderSettings
+                defaults={reminderDefaults}
+                onChange={(reminders) => onSettingsChange({ reminders })}
+              />
+            </SettingsRow>
+          </div>
+        </Group>
+        <Group title={t.preferences.groups.ai}>
+          <div className="card divide-y divide-line py-0">
+            <SettingsRow title={t.preferences.ai} summary={aiSummary(config, favorite)} isOpenAtFirst={isForAi || (!isConfigReady(config) && favorite === null)}>
+              <p className="mb-4 rounded-[9px] bg-note px-2.5 py-2 text-sm">{t.preferences.aiNote}</p>
+              <ModelPicker
+                config={config}
+                onConfigChange={onConfigChange}
+                externalChatFavorite={favorite}
+                onExternalChatFavoriteChange={onFavoriteChange}
+                locale={data.settings.language ?? DEFAULT_LANGUAGE}
+              />
+            </SettingsRow>
+            <LinkedAppSettings
+              hidden={data.settings.hiddenApps ?? []}
+              onChange={(hiddenApps) => onSettingsChange({ hiddenApps })}
             />
-          </SettingsRow>
-          <LinkedAppSettings
-            hidden={data.settings.hiddenApps ?? []}
-            onChange={(hiddenApps) => onSettingsChange({ hiddenApps })}
-          />
-        </div>
-        <FamilySettings family={data.children} onChange={onFamilyChange} />
-        <section aria-labelledby="look" className="card">
-          <h2 id="look" className="mb-2 text-base font-bold">
-            {t.preferences.theme}
-          </h2>
-          <Choices
-            label={t.preferences.theme}
-            options={THEMES.map((theme) => ({ value: theme, text: t.preferences.themes[theme] }))}
-            value={data.settings.theme ?? "system"}
-            onChange={(theme) => onSettingsChange({ theme })}
-          />
-        </section>
-        {cloud && <DriveSettings cloud={cloud} />}
-        <BackupSettings data={data} onRestore={onRestore} />
-        {calendarAccount && <CalendarSettings account={calendarAccount} />}
-        <AppLinks onOpenGuide={onOpenGuide} />
+          </div>
+          {calendarAccount && <CalendarSettings account={calendarAccount} />}
+        </Group>
+        <Group title={t.preferences.groups.backup}>
+          {cloud && <DriveSettings cloud={cloud} />}
+          <BackupSettings data={data} onRestore={onRestore} />
+          <AppLinks onOpenGuide={onOpenGuide} />
+        </Group>
         <DeleteData isSynced={cloud?.isOn ?? false} onDelete={onDeleteAll} />
       </div>
     </Page>

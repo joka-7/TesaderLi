@@ -281,6 +281,7 @@ export const fr = typeset<Texts>({
   },
 
   preferences: {
+    groups: { family: "Famille et langue", look: "Affichage et rappels", ai: "IA et applications", backup: "Sauvegarde et infos" },
     language: "Langue",
     translateItems: "Traduire aussi les événements et les tâches",
     translateItemsHint:
@@ -341,6 +342,7 @@ export const fr = typeset<Texts>({
   },
 
   byHand: {
+    addItem: "Ajouter un article",
     title: "Ajouter à la main",
     what: "Que faut-il ajouter",
     event: "Événement",

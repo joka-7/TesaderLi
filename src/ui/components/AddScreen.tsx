@@ -15,6 +15,7 @@ export interface AddScreenProps {
   readonly reminderDefaults: ReminderDefaults;
   readonly onAdd: (found: ExtractedBundle) => void;
   readonly onBack: () => void;
+  readonly isItem: boolean;
 }
 
 const EMPTY: ExtractedBundle = { title: "", events: [], tasks: [], contacts: [], shopping: [], skipped: 0 };
@@ -61,8 +62,8 @@ function ItemForm({ onAdd }: { readonly onAdd: (found: ExtractedBundle) => void 
 }
 
 /** Writing something down without a message and without the AI. */
-export function AddScreen({ family, reminderDefaults, onAdd, onBack }: AddScreenProps) {
-  const [kind, setKind] = useState<Kind>("event");
+export function AddScreen({ family, reminderDefaults, onAdd, onBack, isItem }: AddScreenProps) {
+  const [kind, setKind] = useState<Kind>(isItem ? "item" : "event");
   const [blankEvent] = useState<CalendarEventItem>(() => {
     const today = israelNow(new Date()).date;
     return { id: "e1", title: "", category: "general", startDate: today, endDate: today, isAllDay: true, reminders: [] };

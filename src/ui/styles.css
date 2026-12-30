@@ -4,22 +4,22 @@
 
 :root {
   color-scheme: light dark;
-  --page: #f3f6f9;
+  --page: #f3f6fa;
   --card: #ffffff;
-  --ink: #12233a;
-  --muted: #53657a;
-  --line: #dbe3ea;
-  --box: #8a9bad;
-  --bar: #12233a;
+  --ink: #0b1c30;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --box: #64748b;
+  --bar: #14233a;
   --accent: #0b7299;
-  --note: #fdf3d9;
-  --alert: #fdeaea;
-  --alert-ink: #9b1c1c;
+  --note: #fef3c7;
+  --alert: #fee2e2;
+  --alert-ink: #93000e;
   --note-line: #efd893;
-  --tag-0: #dff0e6;
-  --tag-0-ink: #1d5c3a;
-  --tag-1: #e6e3f7;
-  --tag-1-ink: #43359b;
+  --tag-0: #dcfce7;
+  --tag-0-ink: #14532d;
+  --tag-1: #ede9fe;
+  --tag-1-ink: #4c1d95;
   --tag-2: #fbe3d6;
   --tag-2-ink: #8a3d12;
   --tag-3: #d9ecf7;
@@ -31,22 +31,22 @@
 /* The same colours twice: for a phone set to dark, unless light was chosen here, and for dark chosen here. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --page: #0d1826;
-    --card: #16263a;
-    --ink: #e8eff6;
-    --muted: #a3b4c6;
-    --line: #2b3f57;
-    --box: #7388a0;
-    --bar: #0a1420;
-    --accent: #62c3e6;
-    --note: #3a3218;
-    --alert: #431d20;
-    --alert-ink: #ffc9c9;
-    --note-line: #5c4f22;
-    --tag-0: #1e4a33;
-    --tag-0-ink: #c5ecd5;
-    --tag-1: #3a3270;
-    --tag-1-ink: #dcd7ff;
+    --page: #0b1524;
+    --card: #132136;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: #2d3f59;
+    --box: #64748b;
+    --bar: #14233a;
+    --accent: #38bdf8;
+    --note: #451a03;
+    --alert: #7f1d1d;
+    --alert-ink: #fca5a5;
+    --note-line: #78350f;
+    --tag-0: #14532d;
+    --tag-0-ink: #dcfce7;
+    --tag-1: #4c1d95;
+    --tag-1-ink: #ede9fe;
     --tag-2: #5c3118;
     --tag-2-ink: #ffd9c2;
     --tag-3: #174a66;
@@ -58,22 +58,22 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #0d1826;
-  --card: #16263a;
-  --ink: #e8eff6;
-  --muted: #a3b4c6;
-  --line: #2b3f57;
-  --box: #7388a0;
-  --bar: #0a1420;
-  --accent: #62c3e6;
-  --note: #3a3218;
-  --alert: #431d20;
-  --alert-ink: #ffc9c9;
-  --note-line: #5c4f22;
-  --tag-0: #1e4a33;
-  --tag-0-ink: #c5ecd5;
-  --tag-1: #3a3270;
-  --tag-1-ink: #dcd7ff;
+  --page: #0b1524;
+  --card: #132136;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --line: #2d3f59;
+  --box: #64748b;
+  --bar: #14233a;
+  --accent: #38bdf8;
+  --note: #451a03;
+  --alert: #7f1d1d;
+  --alert-ink: #fca5a5;
+  --note-line: #78350f;
+  --tag-0: #14532d;
+  --tag-0-ink: #dcfce7;
+  --tag-1: #4c1d95;
+  --tag-1-ink: #ede9fe;
   --tag-2: #5c3118;
   --tag-2-ink: #ffd9c2;
   --tag-3: #174a66;
@@ -122,15 +122,15 @@
 }
 
 @utility card {
-  @apply rounded-[14px] border border-line bg-card px-3.5 py-3;
+  @apply rounded-2xl border border-line bg-card px-4 py-3;
 }
 
 @utility btn {
-  @apply flex min-h-12 w-full items-center justify-center rounded-[11px] bg-action px-4 text-center text-base leading-tight font-bold text-white disabled:opacity-50;
+  @apply flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-action px-4 text-center text-base leading-tight font-bold text-white disabled:opacity-50;
 }
 
 @utility btn-outline {
-  @apply flex min-h-11 w-full items-center justify-center rounded-[11px] border-[1.5px] border-accent bg-card px-4 text-center text-[15px] leading-tight font-bold text-accent;
+  @apply flex min-h-11 w-full items-center justify-center rounded-xl border-[1.5px] border-accent bg-card px-4 text-center text-[15px] leading-tight font-bold text-accent;
 }
 
 /* An icon that is tapped: at least 44px each way. */
@@ -141,6 +141,16 @@
 @utility field {
   /* 16px keeps iPhones from zooming in when the field gets focus. */
   @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink;
+}
+
+/* Settings that belong together share one card, with a line between them. */
+@utility settings-group {
+  & > h2 {
+    @apply text-lg font-bold;
+  }
+  & > .card {
+    @apply rounded-none border-0 border-t border-line bg-transparent px-0 first-of-type:border-t-0;
+  }
 }
 
 /* Text from a message: it runs its own way, so that it is cut at its end, and stays on the page's side. */

@@ -265,6 +265,7 @@ export const en: Texts = {
   },
 
   preferences: {
+    groups: { family: "Family and language", look: "Look and reminders", ai: "AI and apps", backup: "Backup and details" },
     language: "Language",
     translateItems: "Translate events and tasks too",
     translateItemsHint:
@@ -322,6 +323,7 @@ export const en: Texts = {
   },
 
   byHand: {
+    addItem: "Add an item",
     title: "Add by hand",
     what: "What to add",
     event: "Event",
