@@ -10,6 +10,10 @@ const PATHS = {
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
   share: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",
+  help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.2a2.6 2.6 0 1 1 3.6 2.6c-.8.4-1.1.9-1.1 1.8M12 16.8v.1",
+  lines: "M5 6h14M5 11h14M5 16h9",
+  install: "M12 4v11M8 11l4 4 4-4M5 19h14",
+  forward: "M15 5l-7 7 7 7",
 } as const;
 
 export interface IconProps {
@@ -30,7 +34,7 @@ export function Icon({ name, size = 22 }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={name === "back" ? "ltr:-scale-x-100" : undefined}
+      className={name === "back" || name === "forward" ? "ltr:-scale-x-100" : undefined}
     >
       <path d={PATHS[name]} />
     </svg>

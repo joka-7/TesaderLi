@@ -10,7 +10,7 @@ export interface ReminderSettingsProps {
 export function ReminderSettings({ defaults, onChange }: ReminderSettingsProps) {
   return (
     <>
-      <p className="text-sm text-muted">{t.preferences.remindersNote}</p>
+      <p className="settings-explain text-sm text-muted">{t.preferences.remindersNote}</p>
       <h3 className="mt-3 mb-1.5 font-medium">{t.preferences.exam}</h3>
       <ReminderEditor reminders={defaults.exam} kind="day" onChange={(exam) => onChange({ ...defaults, exam })} />
       <h3 className="mt-2 mb-1.5 font-medium">{t.preferences.timed}</h3>

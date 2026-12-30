@@ -106,7 +106,7 @@
 
 @layer base {
   body {
-    @apply bg-page font-sans text-[15px] leading-snug text-ink;
+    @apply bg-page font-sans text-[0.9375rem] leading-snug text-ink;
   }
   button,
   a,
@@ -130,7 +130,7 @@
 }
 
 @utility btn-outline {
-  @apply flex min-h-11 w-full items-center justify-center rounded-xl border-[1.5px] border-accent bg-card px-4 text-center text-[15px] leading-tight font-bold text-accent;
+  @apply flex min-h-11 w-full items-center justify-center rounded-xl border-[1.5px] border-accent bg-card px-4 text-center text-[0.9375rem] leading-tight font-bold text-accent;
 }
 
 /* An icon that is tapped: at least 44px each way. */
@@ -143,13 +143,65 @@
   @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink;
 }
 
-/* Settings that belong together share one card, with a line between them. */
-@utility settings-group {
-  & > h2 {
-    @apply text-lg font-bold;
-  }
+/* Settings that belong together: rows of one shape in one card, a line between them. */
+@utility settings-card {
+  @apply divide-y divide-line rounded-2xl border border-line bg-card;
   & > .card {
-    @apply rounded-none border-0 border-t border-line bg-transparent px-0 first-of-type:border-t-0;
+    @apply rounded-none border-x-0 border-b-0 bg-transparent px-3;
+  }
+  & > .card:first-child {
+    @apply border-t-0;
+  }
+}
+
+@utility settings-row {
+  @apply flex min-h-13 w-full items-center gap-3 px-3 py-2 text-start;
+}
+
+:root[data-text-size="small"] {
+  font-size: 93.75%;
+}
+:root[data-text-size="large"] {
+  font-size: 112.5%;
+}
+
+/* The longer explanations show only when asked for. */
+.settings:not(.show-explain) .settings-explain {
+  display: none;
+}
+
+/* On or off. */
+.switch {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border: 2px solid var(--box);
+  border-radius: 99px;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--box);
+  transition: inset-inline-start 0.15s;
+}
+.switch:checked {
+  border-color: #0b7299;
+  background: #0b7299;
+}
+.switch:checked::after {
+  inset-inline-start: 22px;
+  background: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch::after {
+    transition: none;
   }
 }
 

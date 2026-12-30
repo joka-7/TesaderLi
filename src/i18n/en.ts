@@ -268,7 +268,16 @@ export const en: Texts = {
   },
 
   preferences: {
-    groups: { family: "Family and language", look: "Look and reminders", ai: "AI and apps", backup: "Backup and details" },
+    groups: { help: "Help and install", display: "Display", family: "Children and reminders", ai: "AI and apps", backup: "Sync and backup", myApps: "My apps", about: "About" },
+    guideHint: "What the app has, and how to use it",
+    explainShow: "Explain all the settings",
+    textSize: "Text size",
+    textSizes: { small: "Small", normal: "Normal", large: "Large" },
+    textSizeHint: "Changes the size of the text on every screen.",
+    code: "Code",
+    allApps: "All my apps",
+    allAppsUse: "What each app does, with a link to each",
+    credit: "Built by joka-7",
     language: "Language",
     translateItems: "Translate events and tasks too",
     translateItemsHint:
@@ -309,7 +318,6 @@ export const en: Texts = {
     installByHand: 'In the browser\'s menu: "Install app" or "Add to Home screen".',
     feedback: "Feedback by email",
     privacy: "Privacy",
-    maker: "Who made the app",
     website: "Website",
   },
 

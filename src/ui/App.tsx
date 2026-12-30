@@ -38,7 +38,7 @@ import { ShoppingScreen } from "./components/ShoppingScreen";
 import { UndoBar } from "./components/UndoBar";
 import { showLanguage } from "./language";
 import { useScreens } from "./screens";
-import { showTheme } from "./theme";
+import { showTextSize, showTheme } from "./theme";
 import { useAppData } from "./useAppData";
 import { useCalendarAccount } from "./useCalendarAccount";
 import { useCloudSync } from "./useCloudSync";
@@ -104,6 +104,7 @@ export function App({
     if (screen.name !== "guide") document.querySelector("h1")?.focus({ preventScroll: true });
   }, [screen.name]);
   useEffect(() => showTheme(data.settings.theme), [data.settings.theme]);
+  useEffect(() => showTextSize(data.settings.textSize), [data.settings.textSize]);
   useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
   // Loading again would drop a message or a chat reply that isn't sorted yet.
   const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat" && screen.name !== "guide" && screen.name !== "add";

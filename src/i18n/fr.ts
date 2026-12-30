@@ -284,7 +284,16 @@ export const fr = typeset<Texts>({
   },
 
   preferences: {
-    groups: { family: "Famille et langue", look: "Affichage et rappels", ai: "IA et applications", backup: "Sauvegarde et infos" },
+    groups: { help: "Aide et installation", display: "Affichage", family: "Enfants et rappels", ai: "IA et applications", backup: "Synchro et sauvegarde", myApps: "Mes applications", about: "À propos" },
+    guideHint: "Ce que contient l'application, et comment l'utiliser",
+    explainShow: "Expliquer tous les réglages",
+    textSize: "Taille du texte",
+    textSizes: { small: "Petite", normal: "Normale", large: "Grande" },
+    textSizeHint: "Change la taille du texte sur tous les écrans.",
+    code: "Code",
+    allApps: "Toutes les applications",
+    allAppsUse: "Ce que fait chaque application, avec un lien",
+    credit: "Créé par joka-7",
     language: "Langue",
     translateItems: "Traduire aussi les événements et les tâches",
     translateItemsHint:
@@ -328,7 +337,6 @@ export const fr = typeset<Texts>({
       "Dans le menu du navigateur : « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
     feedback: "Votre avis par e-mail",
     privacy: "Confidentialité",
-    maker: "Qui a créé l'application",
     website: "Site",
   },
 

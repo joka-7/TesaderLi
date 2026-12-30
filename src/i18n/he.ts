@@ -285,7 +285,16 @@ export const he = {
   },
 
   preferences: {
-    groups: { family: "משפחה ושפה", look: "מראה ותזכורות", ai: "AI ואפליקציות", backup: "גיבוי ופרטים" },
+    groups: { help: "עזרה והתקנה", display: "תצוגה", family: "ילדים ותזכורות", ai: "AI ואפליקציות", backup: "סנכרון וגיבוי", myApps: "האפליקציות שלי", about: "על האפליקציה" },
+    guideHint: "מה יש באפליקציה, ואיך משתמשים בה",
+    explainShow: "הצגת הסברים על כל ההגדרות",
+    textSize: "גודל גופן",
+    textSizes: { small: "קטן", normal: "רגיל", large: "גדול" },
+    textSizeHint: "משנה את גודל הטקסט בכל המסכים.",
+    code: "קוד",
+    allApps: "כל האפליקציות",
+    allAppsUse: "מה כל אפליקציה עושה, עם קישור לכולן",
+    credit: "נבנה על ידי joka-7",
     language: "שפה",
     translateItems: "לתרגם גם אירועים ומשימות",
     translateItemsHint: "מההודעה הבאה, ה-AI יכתוב אותם בעברית גם כשההודעה בשפה אחרת. המקום ושמות אנשי הקשר נשארים כמו בהודעה.",
@@ -325,7 +334,6 @@ export const he = {
     installByHand: 'בתפריט של הדפדפן: "התקנת האפליקציה" או "הוספה למסך הבית".',
     feedback: "משוב במייל",
     privacy: "פרטיות",
-    maker: "של מי האפליקציה",
     website: "האתר",
   },
 

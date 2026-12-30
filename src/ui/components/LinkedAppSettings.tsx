@@ -15,7 +15,7 @@ export function LinkedAppSettings({ hidden, onChange }: LinkedAppSettingsProps) 
       title={t.preferences.apps}
       summary={shown.length > 0 ? shown.map((app) => isolated(t.preferences.appNames[app])).join(", ") : t.preferences.appsOff}
     >
-      <p className="text-sm text-muted">{t.preferences.appsNote}</p>
+      <p className="settings-explain text-sm text-muted">{t.preferences.appsNote}</p>
       <ul className="mt-1">
         {LINKED_APPS.map((app) => (
           <li key={app}>
@@ -27,7 +27,7 @@ export function LinkedAppSettings({ hidden, onChange }: LinkedAppSettingsProps) 
               <input
                 type="checkbox"
                 role="switch"
-                className="check"
+                className="switch"
                 checked={shown.includes(app)}
                 onChange={() => onChange(shown.includes(app) ? [...hidden, app] : hidden.filter((h) => h !== app))}
               />

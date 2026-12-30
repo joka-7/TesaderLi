@@ -49,3 +49,14 @@ test("opens the privacy page in the chosen language", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confidentialité dans TesaderLi");
   await expectAccessible(page);
 });
+
+test("makes the text larger and explains the settings when asked", async ({ page }) => {
+  await arrive(page);
+  await page.getByRole("button", { name: "הגדרות" }).click();
+  const hint = page.getByText("משנה את גודל הטקסט בכל המסכים.");
+  await expect(hint).toBeHidden();
+  await page.getByRole("switch", { name: "הצגת הסברים על כל ההגדרות" }).check();
+  await expect(hint).toBeVisible();
+  await page.getByRole("button", { name: "גדול" }).click();
+  await expect(page.locator("html")).toHaveCSS("font-size", "18px");
+});
