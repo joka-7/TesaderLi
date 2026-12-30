@@ -95,8 +95,8 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
   return (
     <div data-guide="shopping">
       {byDepartment(items).map(({ department, items: group }) => (
-        <section key={department}>
-          <h2 className="mt-4 mb-1.5 font-bold first:mt-0">{t.shopping.departments[department]}</h2>
+        <section key={department} className="mt-4 first:mt-0">
+          <h2 className="mb-1.5 font-bold">{t.shopping.departments[department]}</h2>
           <ul className="card divide-y divide-line py-0">
             {group.map((item) =>
               item.id === editedId ? (
@@ -132,9 +132,11 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
                     type="button"
                     aria-label={t.shopping.editItem(item.name, costText(item))}
                     onClick={() => setEditedId(item.id)}
-                    className="shrink-0 py-2.5 text-sm text-accent"
+                    className="flex min-h-11 shrink-0 items-center text-sm text-accent"
                   >
-                    {costText(item)}
+                    <span className={lineCost(item) !== undefined && !item.isOwnPrice ? "rounded-full bg-note px-2.5 py-1 text-ink" : ""}>
+                      {costText(item)}
+                    </span>
                   </button>
                 </li>
               ),

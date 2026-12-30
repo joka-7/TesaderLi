@@ -30,9 +30,9 @@ export function BackupSettings({ data, onRestore }: BackupSettingsProps) {
 
   return (
     <section aria-labelledby="backup" className="card">
-      <h2 id="backup" className="text-base font-bold">
+      <h3 id="backup" className="text-base font-bold">
         {t.backup.title}
-      </h2>
+      </h3>
       <p className="mt-0.5 text-sm text-muted">
         {t.backup.note}
       </p>

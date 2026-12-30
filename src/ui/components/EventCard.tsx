@@ -9,13 +9,15 @@ import { ChildTag } from "./ChildTag";
 import { Icon } from "./Icon";
 import { ReminderEditor } from "./ReminderEditor";
 
+const SMALL_ACTION = "flex min-h-11 items-center";
+
 export interface AddActionsProps {
   readonly event: CalendarEventItem;
   readonly googleLink: string;
   /** The card has nowhere else that says which reminders there are. */
   readonly namesReminders?: boolean;
-  /** Hands over the event as a file, reminders included. */
-  readonly onFile: () => void;
+  /** Hands over the event as a file, reminders included. Left out where the card offers it itself. */
+  readonly onFile?: (() => void) | undefined;
 }
 
 /** Adding without an account. */
@@ -26,15 +28,17 @@ export function AddActions({ event, googleLink, namesReminders = false, onFile }
       <a href={googleLink} target="_blank" rel="noreferrer" data-guide="calendar" className="btn mt-2.5">
         {t.event.addToGoogle}
       </a>
-      <p className="mt-1.5 text-sm text-muted">
+      <p className="mt-1.5 text-xs text-muted">
         {t.event.googleReminder}{" "}
         {hasReminders &&
           (namesReminders ? t.event.remindersInFile(remindersLabel(event, new Date())) : t.event.remindersInFileOnly)}
       </p>
-      <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
-        {opensFiles() ? t.event.openFile : t.event.downloadFile}
-        {hasReminders && t.event.withReminders}
-      </button>
+      {onFile && (
+        <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
+          {opensFiles() ? t.event.openFile : t.event.downloadFile}
+          {hasReminders && t.event.withReminders}
+        </button>
+      )}
     </>
   );
 }
@@ -79,19 +83,21 @@ export interface EventCardProps {
   /** Opens WhatsApp with the event ready to send. */
   readonly messageLink: string;
   readonly appButton?: AppButton | undefined;
+  /** Hands over the event as a file, where there is no connected calendar. */
+  readonly onFile?: (() => void) | undefined;
   readonly onEdit: () => void;
   readonly onRemindersChange: (reminders: readonly Reminder[]) => void;
   /** How the event gets into a calendar. */
   readonly children: ReactNode;
 }
 
-export function EventCard({ event, family, messageLink, appButton, onEdit, onRemindersChange, children }: EventCardProps) {
+export function EventCard({ event, family, messageLink, appButton, onFile, onEdit, onRemindersChange, children }: EventCardProps) {
   const hourIsMissing = event.isAllDay && event.category !== "exam" && event.startDate === event.endDate;
   const waze = wazeLink(event);
   return (
     <article className="card" id={`item-${event.id}`}>
       <div className="flex items-start justify-between gap-2">
-        <h2 className="text-base font-bold">
+        <h2 className="text-lg font-bold">
           <bdi>{event.title}</bdi> <ChildTag childId={event.childId} family={family} />
         </h2>
         <button
@@ -117,21 +123,26 @@ export function EventCard({ event, family, messageLink, appButton, onEdit, onRem
       {hourIsMissing && <p className="text-sm text-muted">{t.event.noHour}</p>}
       <Reminders event={event} onChange={onRemindersChange} />
       {children}
-      <div className="mt-2 grid auto-cols-fr grid-flow-col gap-2">
+      <div className="mt-2 -mb-1.5 flex flex-wrap items-center justify-between gap-x-3 border-t border-line pt-1 text-sm font-medium text-accent">
         {waze && (
-          <a href={waze} target="_blank" rel="noreferrer" className="btn-outline px-2">
+          <a href={waze} target="_blank" rel="noreferrer" className={SMALL_ACTION}>
             {t.event.waze}
           </a>
         )}
-        <a href={messageLink} target="_blank" rel="noreferrer" className="btn-outline px-2">
+        <a href={messageLink} target="_blank" rel="noreferrer" className={SMALL_ACTION}>
           {t.event.whatsapp}
         </a>
+        {onFile && (
+          <button type="button" onClick={onFile} className={SMALL_ACTION}>
+            {t.event.file}
+          </button>
+        )}
+        {appButton && (
+          <a href={appButton.href} target="_blank" rel="noreferrer" className={SMALL_ACTION}>
+            {appButton.text}
+          </a>
+        )}
       </div>
-      {appButton && (
-        <a href={appButton.href} target="_blank" rel="noreferrer" className="btn-outline mt-2">
-          {appButton.text}
-        </a>
-      )}
     </article>
   );
 }

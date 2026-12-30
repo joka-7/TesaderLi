@@ -130,8 +130,10 @@ export const en: Texts = {
     search: "Search what was sorted",
     noMatches: "Nothing found.",
     showAll: "Show all",
-    shoppingList: (count) => `The whole shopping list (${count})`,
+    shoppingList: (count) => `Shopping list (${count})`,
     addByHand: "+ Add by hand",
+    now: "Urgent and next",
+    schedule: "Full schedule",
     nothingAhead: "Nothing coming up here.",
     whole: "Everything ahead",
   },
@@ -193,6 +195,7 @@ export const en: Texts = {
     noHour: "No time was found in the message",
     waze: "Drive with Waze",
     whatsapp: "Send on WhatsApp",
+    file: "Calendar file",
     studyPlan: "Study plan in StepByLearn",
     meeting: "Set up in Az Kavanu",
     title: "Title",
@@ -265,6 +268,7 @@ export const en: Texts = {
   },
 
   preferences: {
+    groups: { family: "Family and language", look: "Look and reminders", ai: "AI and apps", backup: "Backup and details" },
     language: "Language",
     translateItems: "Translate events and tasks too",
     translateItemsHint:
@@ -322,6 +326,7 @@ export const en: Texts = {
   },
 
   byHand: {
+    addItem: "Add an item",
     title: "Add by hand",
     what: "What to add",
     event: "Event",

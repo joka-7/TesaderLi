@@ -16,8 +16,8 @@ test("sorts a message through a free chat", async ({ page }) => {
 
 test("shows an overdue task, and removes its message for good", async ({ page }) => {
   await arrive(page, DATA);
-  await expect(page.getByRole("heading", { name: "באיחור" })).toBeVisible();
-  await page.getByRole("button", { name: /לשלם לטיול/ }).click();
+  await expect(page.getByRole("heading", { name: "דחוף וקרוב" })).toBeVisible();
+  await page.getByRole("button", { name: /^באיחור .*לשלם לטיול/ }).first().click();
   await page.getByRole("button", { name: "מחיקת ההודעה" }).click();
   await expectAccessible(page);
   await page.getByRole("button", { name: "מחיקה", exact: true }).click();

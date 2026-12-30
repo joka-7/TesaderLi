@@ -8,8 +8,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#12233a",
-  "theme_color": "#12233a",
+  "background_color": "#14233a",
+  "theme_color": "#14233a",
   "categories": ["productivity", "lifestyle"],
   "screenshots": [
     { "src": "/screenshots/home.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "מה בקרוב, מכל ההודעות" },

@@ -148,8 +148,10 @@ export const he = {
     search: "חיפוש בסידורים",
     noMatches: "לא נמצא כלום.",
     showAll: "להציג הכול",
-    shoppingList: (count: number) => `כל רשימת הקניות (${count})`,
+    shoppingList: (count: number) => `רשימת קניות (${count})`,
     addByHand: "+ הוספה ידנית",
+    now: "דחוף וקרוב",
+    schedule: "כל הלו״ז",
     nothingAhead: "אין כאן כלום בקרוב.",
     whole: "כל מה שבהמשך",
   },
@@ -210,6 +212,7 @@ export const he = {
     noHour: "לא נמצאה שעה בהודעה",
     waze: "ניווט ב-Waze",
     whatsapp: "שליחה בוואטסאפ",
+    file: "קובץ יומן",
     studyPlan: "תוכנית לימוד ב-StepByLearn",
     meeting: "קביעה באז קבענו",
     title: "כותרת",
@@ -282,6 +285,7 @@ export const he = {
   },
 
   preferences: {
+    groups: { family: "משפחה ושפה", look: "מראה ותזכורות", ai: "AI ואפליקציות", backup: "גיבוי ופרטים" },
     language: "שפה",
     translateItems: "לתרגם גם אירועים ומשימות",
     translateItemsHint: "מההודעה הבאה, ה-AI יכתוב אותם בעברית גם כשההודעה בשפה אחרת. המקום ושמות אנשי הקשר נשארים כמו בהודעה.",
@@ -338,6 +342,7 @@ export const he = {
   },
 
   byHand: {
+    addItem: "הוספת מוצר",
     title: "הוספה ידנית",
     what: "מה להוסיף",
     event: "אירוע",

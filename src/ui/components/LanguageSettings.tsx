@@ -10,9 +10,9 @@ export interface LanguageSettingsProps {
 export function LanguageSettings({ settings, onChange }: LanguageSettingsProps) {
   return (
     <section aria-labelledby="language" className="card">
-      <h2 id="language" className="mb-2 text-base font-bold">
+      <h3 id="language" className="mb-2 text-base font-bold">
         {t.preferences.language}
-      </h2>
+      </h3>
       <Choices
         label="שפה / Language / Langue"
         options={LANGUAGES}

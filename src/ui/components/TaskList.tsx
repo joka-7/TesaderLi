@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { groupTasks, taskDetail } from "../../domain/checklist";
+import { israelNow } from "../../domain/dates";
 import type { ChecklistTaskItem, Child, ExtractedBundle } from "../../domain/models";
 import { t } from "../../i18n";
 import { ChildTag } from "./ChildTag";
@@ -41,8 +42,9 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
     }
     const detail = task.completed ? "" : taskDetail(bundle, task);
     const isAdding = task.id === addedId;
+    const isLate = !task.completed && task.dueDate !== undefined && task.dueDate < israelNow(new Date()).date;
     return (
-      <div className="card" id={`item-${task.id}`}>
+      <div id={`item-${task.id}`}>
         <div className="flex items-center gap-2">
           <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5">
             <input
@@ -55,7 +57,14 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
               <span className={`block text-base font-medium ${task.completed ? "text-muted line-through" : ""}`}>
                 <bdi>{task.title}</bdi>
               </span>
-              {detail && <span className="block text-sm text-muted">{detail}</span>}
+              {isLate ? (
+                <span className="block text-sm font-medium text-alert-ink">
+                  {t.home.overdue}
+                  {detail && ` · ${detail}`}
+                </span>
+              ) : (
+                detail && <span className="block text-sm text-muted">{detail}</span>
+              )}
             </span>
           </label>
           <ChildTag childId={task.childId} family={family} />
@@ -70,19 +79,19 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
         </div>
         {!task.completed && (task.dueDate || kandoneLink) && (
           <>
-            <div className="-mb-1 flex justify-between text-sm font-bold text-accent">
+            <div className="-mb-2 flex justify-between text-sm font-medium text-accent">
               {task.dueDate && (
                 <button
                   type="button"
                   aria-expanded={isAdding}
                   onClick={() => setAddedId(isAdding ? null : task.id)}
-                  className="py-2"
+                  className="min-h-11"
                 >
                   {isAdding ? t.close : t.tasks.toCalendar}
                 </button>
               )}
               {kandoneLink && (
-                <a href={kandoneLink(task)} target="_blank" rel="noreferrer" className="py-2">
+                <a href={kandoneLink(task)} target="_blank" rel="noreferrer" className="ms-auto flex min-h-11 items-center">
                   {t.tasks.toKandone}
                 </a>
               )}
@@ -95,11 +104,13 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
   }
 
   return groupTasks(bundle).map(({ heading, tasks }) => (
-    <section key={heading}>
-      <h2 className="mt-4 mb-2 font-bold first:mt-0">{heading}</h2>
-      <ul className="space-y-2.5">
+    <section key={heading} className="card">
+      <h2 className="text-lg font-bold">{heading}</h2>
+      <ul className="divide-y divide-line">
         {tasks.map((task) => (
-          <li key={task.id}>{row(task)}</li>
+          <li key={task.id} className="py-2 last:pb-0 [&>form]:border-0 [&>form]:px-0">
+            {row(task)}
+          </li>
         ))}
       </ul>
     </section>

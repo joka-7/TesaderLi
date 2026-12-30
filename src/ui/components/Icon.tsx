@@ -8,6 +8,8 @@ const PATHS = {
   key: "M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l8-8M16 7l3 3",
   chat: "M4 5h16v11H10l-5 4v-4H4z",
   close: "M6 6l12 12M18 6L6 18",
+  plus: "M12 5v14M5 12h14",
+  share: "M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",
 } as const;
 
 export interface IconProps {

@@ -237,9 +237,9 @@ export function App({
         />
       )}
       {screen.name === "shopping" ? (
-        <ShoppingScreen bundles={bundles} onChange={changeShopping} onRemove={removeShopping} onBack={goHome} />
+        <ShoppingScreen bundles={bundles} onChange={changeShopping} onRemove={removeShopping} onBack={goHome} onAdd={() => open({ name: "add", isItem: true })} />
       ) : screen.name === "add" ? (
-        <AddScreen family={children} reminderDefaults={reminderDefaults} onAdd={addByHand} onBack={goHome} />
+        <AddScreen family={children} reminderDefaults={reminderDefaults} onAdd={addByHand} onBack={goHome} isItem={screen.isItem ?? false} />
       ) : screen.name === "setup" ? (
         <SetupScreen
           onUseKey={openAiSettings}

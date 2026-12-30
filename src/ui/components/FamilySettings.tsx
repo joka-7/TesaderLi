@@ -23,13 +23,13 @@ export function FamilySettings({ family, onChange }: FamilySettingsProps) {
 
   return (
     <section aria-labelledby="family" className="card">
-      <h2 id="family" className="text-base font-bold">
+      <h3 id="family" className="text-base font-bold">
         {t.preferences.family}
-      </h2>
+      </h3>
       {family.length > 0 && (
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        <ul className="mt-2 flex flex-wrap gap-2">
           {family.map((child) => (
-            <li key={child.id} className="flex items-center">
+            <li key={child.id} className="flex items-center rounded-full border border-line ps-3">
               <ChildTag childId={child.id} family={family} />
               <button
                 type="button"

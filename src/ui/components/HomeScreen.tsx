@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { bundleCaption, tasksLeftLabel } from "../../domain/labels";
 import type { Child, SavedBundle } from "../../domain/models";
 import { searchBundles } from "../../domain/search";
+import { shekels, totalOf } from "../../domain/shopping";
 import type { ExtractionInput } from "../../ports/extractorPort";
 import { t } from "../../i18n";
 import { errorText, type ErrorText } from "../errorText";
 import { Alert } from "./Alert";
 import { Icon, type IconProps } from "./Icon";
 import { Page } from "./Page";
-import { UpcomingList } from "./UpcomingList";
+import { NowCard, UpcomingList } from "./UpcomingList";
 
 /** Older ones wait behind a button. */
 const FIRST_SHOWN = 10;
@@ -57,7 +58,8 @@ export function HomeScreen({
   const [isAllShown, setIsAllShown] = useState(false);
   const found = searchBundles(bundles, query);
   const listed = isAllShown || query.trim() ? found : found.slice(0, FIRST_SHOWN);
-  const toBuy = bundles.reduce((sum, bundle) => sum + bundle.shopping.filter((item) => !item.bought).length, 0);
+  const toBuy = bundles.flatMap((bundle) => bundle.shopping.filter((item) => !item.bought));
+  const { cost, isEstimate, unpriced } = totalOf(toBuy);
   const [problem, setProblem] = useState<ErrorText | null>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -106,27 +108,38 @@ export function HomeScreen({
           </button>
         </div>
       )}
-      <div className="px-4 py-5">
-        <label htmlFor="message" className="mb-3 block text-[22px] leading-tight font-bold">
-          {t.home.question}
-        </label>
-        <textarea
-          id="message"
-          value={draft.text}
-          onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
-          placeholder={t.home.placeholder}
-          disabled={busy}
-          className="card block h-32 w-full resize-none text-base placeholder:text-muted"
-        />
+      <div className="space-y-3 px-4 py-4">
+        <NowCard bundles={bundles} family={family} onOpen={onOpenBundle} />
+
+        <div className="card">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <label htmlFor="message" className="text-lg leading-tight font-bold">
+              {t.home.question}
+            </label>
+            {onAddByHand && !busy && (
+              <button type="button" onClick={onAddByHand} className="-my-2 min-h-11 shrink-0 text-sm font-medium text-accent">
+                {t.home.addByHand}
+              </button>
+            )}
+          </div>
+          <textarea
+            id="message"
+            rows={3}
+            value={draft.text}
+            onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
+            placeholder={t.home.placeholder}
+            disabled={busy}
+            className="field block resize-none placeholder:text-muted"
+          />
 
         <div className="my-3 grid grid-cols-3 gap-2">
           {PICKERS.map(({ name, icon, accept, camera }) => (
             <label
               key={name}
-              className="card flex cursor-pointer flex-col items-center gap-1 font-medium has-focus-visible:outline-2 has-focus-visible:outline-accent"
+              className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line text-sm font-medium has-focus-visible:outline-2 has-focus-visible:outline-accent"
             >
               <span className="text-accent">
-                <Icon name={icon} size={26} />
+                <Icon name={icon} size={18} />
               </span>
               {name === "pdf" ? "PDF" : t.home[name]}
               <input
@@ -176,28 +189,28 @@ export function HomeScreen({
           </button>
         )}
         {problem && <Alert {...problem} />}
-        {onAddByHand && !busy && (
-          <button type="button" onClick={onAddByHand} className="mt-1 w-full py-2.5 font-medium text-accent">
-            {t.home.addByHand}
-          </button>
-        )}
-        {onOpenShopping && toBuy > 0 && (
-          <button type="button" onClick={onOpenShopping} className="btn-outline mt-2">
-            {t.home.shoppingList(toBuy)}
+        </div>
+
+        {onOpenShopping && toBuy.length > 0 && (
+          <button type="button" onClick={onOpenShopping} className="card flex min-h-13 w-full items-center justify-between gap-3 text-start">
+            <span className="text-base font-bold">{t.home.shoppingList(toBuy.length)}</span>
+            {unpriced < toBuy.length && (
+              <span className="text-sm text-muted">{isEstimate ? t.shopping.about(shekels(cost)) : shekels(cost)}</span>
+            )}
           </button>
         )}
 
         <UpcomingList bundles={bundles} family={family} onOpen={onOpenBundle} />
 
         {bundles.length > 0 && (
-          <section aria-labelledby="previous">
-            <h2 id="previous" className="mt-6 mb-2 text-lg font-bold">
+          <section aria-labelledby="previous" className="card">
+            <h2 id="previous" className="mb-2 text-lg font-bold">
               {t.home.previous}
             </h2>
             {bundles.length > 1 && (
               <input
                 type="search"
-                className="field mb-2.5 bg-card"
+                className="field"
                 aria-label={t.home.search}
                 placeholder={t.home.search}
                 value={query}
@@ -205,13 +218,13 @@ export function HomeScreen({
               />
             )}
             {found.length === 0 && <p className="py-2 text-muted">{t.home.noMatches}</p>}
-            <ul className="space-y-2.5">
+            <ul className="divide-y divide-line">
               {listed.map((bundle) => (
                 <li key={bundle.id}>
                   <button
                     type="button"
                     onClick={() => onOpenBundle(bundle.id)}
-                    className="card flex w-full items-center justify-between gap-3 text-start"
+                    className="flex w-full items-center justify-between gap-3 py-3 text-start"
                   >
                     <span className="min-w-0">
                       <span dir="auto" className="own-text block truncate text-base font-bold">
@@ -231,7 +244,7 @@ export function HomeScreen({
             )}
           </section>
         )}
-        <p className="mt-4 text-sm text-muted">
+        <p className="text-sm text-muted">
           {t.home.shareHint}{" "}
           <a href={t.privacyUrl} className="font-medium whitespace-nowrap text-accent">
             {t.home.privacy}
