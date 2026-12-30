@@ -98,7 +98,7 @@ export function EventCard({ event, family, messageLink, appButton, onEdit, onRem
           type="button"
           onClick={onEdit}
           aria-label={t.edit(event.title)}
-          className="-m-2.5 shrink-0 p-2.5 text-muted"
+          className="icon-btn -m-2.5 text-muted"
         >
           <Icon name="edit" size={19} />
         </button>

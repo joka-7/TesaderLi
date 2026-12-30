@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { appMyTripLink, azKavanuLink, kandoneLink, MAX_KANDONE_TASKS, stepByLearnLink } from "../../adapters/appLinks";
 import { eventMessage, whatsappTextLink } from "../../adapters/messageLinks";
 import { shoppingMessage } from "../../adapters/shoppingMessage";
@@ -64,6 +64,8 @@ export interface ResultScreenProps {
   readonly onBack: () => void;
   /** Left out where there is nothing saved to remove, as in the guide. */
   readonly onDelete?: () => void;
+  /** Called with the message as it was before something was removed from it. */
+  readonly onRemoved?: (before: SavedBundle) => void;
 }
 
 export function ResultScreen({
@@ -85,6 +87,7 @@ export function ResultScreen({
   onOpen,
   onBack,
   onDelete,
+  onRemoved,
 }: ResultScreenProps) {
   const { events, tasks, shopping, contacts, changes = [] } = bundle;
   const [tab, setTab] = useState<Tab>(() => {
@@ -101,13 +104,18 @@ export function ResultScreen({
     if (itemId) document.getElementById(`item-${itemId}`)?.scrollIntoView({ block: "center" });
   }, [itemId]);
 
-  function changeEvent(id: string, change: (event: CalendarEventItem) => CalendarEventItem | null): void {
-    onUpdate((now) => ({ ...now, events: now.events.flatMap((e) => (e.id === id ? (change(e) ?? []) : e)) }));
+  function changeEvent(id: string, change: (event: CalendarEventItem) => CalendarEventItem): void {
+    onUpdate((now) => ({ ...now, events: now.events.map((e) => (e.id === id ? change(e) : e)) }));
   }
 
-  function closeForm(id: string, next: CalendarEventItem | null): void {
+  function closeForm(id: string, next: CalendarEventItem): void {
     changeEvent(id, () => next);
     setEditedId(null);
+  }
+
+  function remove(list: "events" | "tasks" | "shopping", id: string): void {
+    onRemoved?.(bundle);
+    onUpdate((now) => ({ ...now, [list]: now[list].filter((item) => item.id !== id) }));
   }
 
   function changeTask(task: ChecklistTaskItem): void {
@@ -227,6 +235,18 @@ export function ResultScreen({
     ...(shopping.length > 0 ? ([["shopping", t.result.shopping(shopping.length)]] as const) : []),
     ...(contacts.length > 0 ? ([["contacts", t.result.contacts(contacts.length)]] as const) : []),
   ];
+  /** Arrows move between the tabs, following the way the page runs. */
+  function moveTab(event: KeyboardEvent): void {
+    const forward = t.direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const back = t.direction === "rtl" ? "ArrowRight" : "ArrowLeft";
+    if (event.key !== forward && event.key !== back) return;
+    event.preventDefault();
+    const index = tabs.findIndex(([name]) => name === tab);
+    const next = tabs[(index + (event.key === forward ? 1 : -1) + tabs.length) % tabs.length];
+    if (!next) return;
+    setTab(next[0]);
+    document.getElementById(`tab-${next[0]}`)?.focus();
+  }
   const hasUntagged = ![...events, ...tasks].every(isTagged);
 
   const notes = [
@@ -236,7 +256,7 @@ export function ResultScreen({
 
   return (
     <Page title={t.result.title} onBack={onBack} footer={footers[tab]}>
-      <div role="tablist" className="grid auto-cols-auto grid-flow-col bg-card">
+      <div role="tablist" onKeyDown={moveTab} className="grid auto-cols-auto grid-flow-col bg-card">
         {tabs.map(([name, label]) => (
           <button
             key={name}
@@ -245,6 +265,7 @@ export function ResultScreen({
             id={`tab-${name}`}
             {...(name === "tasks" ? { "data-guide": "tasks" } : {})}
             aria-selected={tab === name}
+            tabIndex={tab === name ? 0 : -1}
             aria-controls="tab-panel"
             onClick={() => {
               setTab(name);
@@ -307,7 +328,10 @@ export function ResultScreen({
                 reminderDefaults={reminderDefaults}
                 onSave={(next) => closeForm(event.id, next)}
                 onCancel={() => setEditedId(null)}
-                onRemove={() => closeForm(event.id, null)}
+                onRemove={() => {
+                  setEditedId(null);
+                  remove("events", event.id);
+                }}
               />
             ) : (
               <EventCard
@@ -331,7 +355,7 @@ export function ResultScreen({
             bundle={bundle}
             family={family}
             onChange={changeTask}
-            onRemove={(id) => onUpdate((now) => ({ ...now, tasks: now.tasks.filter((t) => t.id !== id) }))}
+            onRemove={(id) => remove("tasks", id)}
             calendarActions={taskCalendarActions}
             kandoneLink={hasKandone ? (task) => kandoneLink(bundle, [task]) : undefined}
           />
@@ -341,7 +365,7 @@ export function ResultScreen({
           <ShoppingList
             items={shopping}
             onChange={onShoppingChange}
-            onRemove={(id) => onUpdate((now) => ({ ...now, shopping: now.shopping.filter((s) => s.id !== id) }))}
+            onRemove={(id) => remove("shopping", id)}
           />
         )}
         {tab === "contacts" && <ContactList contacts={contacts} />}

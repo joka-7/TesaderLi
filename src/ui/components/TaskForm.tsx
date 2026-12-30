@@ -8,7 +8,8 @@ export interface TaskFormProps {
   readonly family: readonly Child[];
   readonly onSave: (task: ChecklistTaskItem) => void;
   readonly onCancel: () => void;
-  readonly onRemove: () => void;
+  /** Left out while it is only being written. */
+  readonly onRemove?: () => void;
 }
 
 export function TaskForm({ task, family, onSave, onCancel, onRemove }: TaskFormProps) {
@@ -58,9 +59,11 @@ export function TaskForm({ task, family, onSave, onCancel, onRemove }: TaskFormP
         <button type="button" className="py-2 font-medium text-accent" onClick={onCancel}>
           {t.cancel}
         </button>
-        <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
-          {t.tasks.remove}
-        </button>
+        {onRemove && (
+          <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
+            {t.tasks.remove}
+          </button>
+        )}
       </div>
     </form>
   );

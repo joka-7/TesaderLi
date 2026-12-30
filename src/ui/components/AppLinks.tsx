@@ -59,7 +59,7 @@ export function AppLinks({ onOpenGuide }: { readonly onOpenGuide: () => void }) 
       </Row>
       <Row>
         <span>{t.preferences.privacy}</span>
-        <a href="/privacy.html" className={ACTION}>
+        <a href={t.privacyUrl} className={ACTION}>
           {t.open}
         </a>
       </Row>

@@ -133,6 +133,11 @@
   @apply flex min-h-11 w-full items-center justify-center rounded-[11px] border-[1.5px] border-accent bg-card px-4 text-center text-[15px] leading-tight font-bold text-accent;
 }
 
+/* An icon that is tapped: at least 44px each way. */
+@utility icon-btn {
+  @apply flex min-h-11 min-w-11 shrink-0 items-center justify-center;
+}
+
 @utility field {
   /* 16px keeps iPhones from zooming in when the field gets focus. */
   @apply w-full rounded-lg border border-line bg-page px-3 py-2 text-base text-ink;

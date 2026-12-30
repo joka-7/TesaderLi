@@ -26,6 +26,7 @@ function typeset<T>(value: T): T {
 export const fr = typeset<Texts>({
   direction: "ltr",
   locale: "fr-FR",
+  privacyUrl: "/privacy-fr.html",
   appName: "TesaderLi",
   sort: "Organiser",
 
@@ -132,11 +133,17 @@ export const fr = typeset<Texts>({
     previous: "Déjà organisé",
     shareHint:
       "Sur Android, une fois l'application sur l'écran d'accueil, vous pouvez aussi partager ici directement depuis WhatsApp.",
-    privacy: "Confidentialité (en hébreu)",
+    privacy: "Confidentialité",
     upcoming: "À venir",
     whose: "Pour qui afficher",
     everyone: "Tous",
     overdue: "En retard",
+    undated: "Sans date",
+    search: "Rechercher",
+    noMatches: "Aucun résultat.",
+    showAll: "Tout afficher",
+    shoppingList: (count) => `Toute la liste de courses (${count})`,
+    addByHand: "+ Ajouter à la main",
     nothingAhead: "Rien de prévu ici.",
     whole: "Voir toute la suite",
   },
@@ -316,7 +323,7 @@ export const fr = typeset<Texts>({
     installByHand:
       "Dans le menu du navigateur : « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
     feedback: "Votre avis par e-mail",
-    privacy: "Confidentialité (en hébreu)",
+    privacy: "Confidentialité",
     maker: "Qui a créé l'application",
     website: "Site",
   },
@@ -326,8 +333,24 @@ export const fr = typeset<Texts>({
     note: "Un fichier avec tout ce qui est gardé ici : événements, tâches, courses, contacts et réglages. La clé d'IA n'est pas dans le fichier.",
     save: "Sauvegarder",
     restore: "Restaurer",
+    password: "Mot de passe du fichier (facultatif)",
+    passwordNote: "Avec un mot de passe, le fichier est chiffré. Un mot de passe oublié est irrécupérable.",
+    locked: "Le fichier est verrouillé. Saisissez le bon mot de passe et choisissez à nouveau le fichier.",
     restored: "✓ La sauvegarde est restaurée, avec ce qui était déjà là.",
     unreadable: "Ce n'est pas un fichier de sauvegarde TesaderLi, ou il est abîmé.",
+  },
+
+  byHand: {
+    title: "Ajouter à la main",
+    what: "Que faut-il ajouter",
+    event: "Événement",
+    task: "Tâche",
+    item: "Course",
+    shoppingTitle: "Liste de courses",
+  },
+  undo: {
+    removed: "Supprimé",
+    undo: "Annuler",
   },
 
   crash: {

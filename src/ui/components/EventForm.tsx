@@ -12,7 +12,8 @@ export interface EventFormProps {
   readonly reminderDefaults: ReminderDefaults;
   readonly onSave: (event: CalendarEventItem) => void;
   readonly onCancel: () => void;
-  readonly onRemove: () => void;
+  /** Left out while it is only being written. */
+  readonly onRemove?: () => void;
 }
 
 export function EventForm({ event, family, reminderDefaults, onSave, onCancel, onRemove }: EventFormProps) {
@@ -99,9 +100,11 @@ export function EventForm({ event, family, reminderDefaults, onSave, onCancel, o
         <button type="button" className="py-2 font-medium text-accent" onClick={onCancel}>
           {t.cancel}
         </button>
-        <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
-          {t.event.remove}
-        </button>
+        {onRemove && (
+          <button type="button" className="py-2 font-medium text-alert-ink" onClick={onRemove}>
+            {t.event.remove}
+          </button>
+        )}
       </div>
     </form>
   );

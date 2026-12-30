@@ -7,15 +7,16 @@ import {
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readReply } from "../adapters/dispatcherExtractor";
 import { chatQuestion } from "../adapters/extractionPrompt";
 import { restoreData, type AppData, type Settings } from "../domain/appData";
 import { israelNow } from "../domain/dates";
 import { findChanges, keepBoth, placeUndated, takeChange } from "../domain/eventChanges";
 import { withTried, type LessonId } from "../domain/guide";
-import type { EventChange, FoundBundle, SavedBundle, ShoppingItem } from "../domain/models";
+import type { EventChange, ExtractedBundle, FoundBundle, SavedBundle, ShoppingItem } from "../domain/models";
 import { applyRules, DEFAULT_RULES } from "../domain/ruleEngine";
+import { putBack } from "../domain/putBack";
 import { rememberPrice, withKnownPrices } from "../domain/shopping";
 import { DEFAULT_LANGUAGE, speak, t } from "../i18n";
 import type { CalendarAccountPort } from "../ports/calendarAccountPort";
@@ -23,6 +24,7 @@ import type { CalendarFilePort, CalendarLinkPort } from "../ports/calendarExport
 import type { CloudPort } from "../ports/cloudPort";
 import type { ExtractionInput, ExtractorPort } from "../ports/extractorPort";
 import type { StoragePort } from "../ports/storagePort";
+import { AddScreen } from "./components/AddScreen";
 import { Alert } from "./components/Alert";
 import { ChatScreen } from "./components/ChatScreen";
 import { GuideCard } from "./components/GuideCard";
@@ -32,6 +34,8 @@ import { NewVersionBar } from "./components/NewVersionBar";
 import { ResultScreen } from "./components/ResultScreen";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SetupScreen } from "./components/SetupScreen";
+import { ShoppingScreen } from "./components/ShoppingScreen";
+import { UndoBar } from "./components/UndoBar";
 import { showLanguage } from "./language";
 import { useScreens } from "./screens";
 import { showTheme } from "./theme";
@@ -89,10 +93,20 @@ export function App({
   const [guide, setGuide] = useState(() => storage.loadGuide());
   const [isOffering, setIsOffering] = useState(isGuideOffered);
   const [hasNewVersion, setHasNewVersion] = useState(false);
+  /** A message as it was before the last removal, while that can be undone. */
+  const [removed, setRemoved] = useState<SavedBundle | null>(null);
+  const forgetRemoved = useCallback(() => setRemoved(null), []);
+  // A screen reader is told about a new screen by its title.
+  const shownScreen = useRef(screen.name);
+  useEffect(() => {
+    if (shownScreen.current === screen.name) return;
+    shownScreen.current = screen.name;
+    if (screen.name !== "guide") document.querySelector("h1")?.focus({ preventScroll: true });
+  }, [screen.name]);
   useEffect(() => showTheme(data.settings.theme), [data.settings.theme]);
   useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
   // Loading again would drop a message or a chat reply that isn't sorted yet.
-  const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat" && screen.name !== "guide";
+  const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat" && screen.name !== "guide" && screen.name !== "add";
 
   function updateBundle(id: string, update: (bundle: SavedBundle) => SavedBundle): void {
     change((now) => ({ ...now, bundles: now.bundles.map((bundle) => (bundle.id === id ? update(bundle) : bundle)) }));
@@ -159,6 +173,22 @@ export function App({
     change((now) => ({ ...now, prices: rememberPrice(now.prices, item) }));
   }
 
+  function addByHand(found: ExtractedBundle): void {
+    const bundle: SavedBundle = {
+      ...found,
+      shopping: withKnownPrices(found.shopping, data.prices),
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    };
+    change((now) => ({ ...now, bundles: [bundle, ...now.bundles] }));
+    open({ name: "result", bundleId: bundle.id, unreadPages: 0 });
+  }
+
+  function removeShopping(bundleId: string, itemId: string): void {
+    setRemoved(bundles.find(({ id }) => id === bundleId) ?? null);
+    updateBundle(bundleId, (now) => ({ ...now, shopping: now.shopping.filter((item) => item.id !== itemId) }));
+  }
+
   function openGuide(lessonId?: LessonId): void {
     setIsOffering(false);
     open({ name: "guide", ...(lessonId ? { lessonId } : {}) });
@@ -197,7 +227,20 @@ export function App({
     <>
       {hasNewVersion && canReload && <NewVersionBar onOpen={() => window.location.reload()} />}
       {appData.saveFailed && <Alert text={t.app.saveFailed} />}
-      {screen.name === "setup" ? (
+      {removed && (
+        <UndoBar
+          onUndo={() => {
+            change((now) => putBack(now, removed));
+            forgetRemoved();
+          }}
+          onClose={forgetRemoved}
+        />
+      )}
+      {screen.name === "shopping" ? (
+        <ShoppingScreen bundles={bundles} onChange={changeShopping} onRemove={removeShopping} onBack={goHome} />
+      ) : screen.name === "add" ? (
+        <AddScreen family={children} reminderDefaults={reminderDefaults} onAdd={addByHand} onBack={goHome} />
+      ) : screen.name === "setup" ? (
         <SetupScreen
           onUseKey={openAiSettings}
           onUseChat={(chat) => {
@@ -271,7 +314,9 @@ export function App({
           }
           onOpen={openBundleAt}
           onBack={goHome}
+          onRemoved={setRemoved}
           onDelete={() => {
+            setRemoved(openBundle);
             change((now) => ({ ...now, bundles: now.bundles.filter(({ id }) => id !== openBundle.id) }));
             goHome();
           }}
@@ -286,6 +331,8 @@ export function App({
           onOpenBundle={openBundleAt}
           onSync={cloud?.needsSignIn && cloud.isBehind ? () => void cloud.sync() : null}
           onOpenSettings={openSettings}
+          onOpenShopping={() => open({ name: "shopping" })}
+          onAddByHand={() => open({ name: "add" })}
         />
       )}
       {isOffering && screen.name === "home" && !draft.text && draft.files.length === 0 && (

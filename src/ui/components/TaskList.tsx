@@ -32,7 +32,10 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
             setEditedId(null);
           }}
           onCancel={() => setEditedId(null)}
-          onRemove={() => onRemove(task.id)}
+          onRemove={() => {
+            setEditedId(null);
+            onRemove(task.id);
+          }}
         />
       );
     }
@@ -60,7 +63,7 @@ export function TaskList({ bundle, family, onChange, onRemove, calendarActions, 
             type="button"
             onClick={() => setEditedId(task.id)}
             aria-label={t.edit(task.title)}
-            className="-me-2 shrink-0 p-2 text-muted"
+            className="icon-btn -me-2 text-muted"
           >
             <Icon name="edit" size={19} />
           </button>

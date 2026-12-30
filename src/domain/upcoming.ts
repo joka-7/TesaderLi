@@ -75,3 +75,19 @@ export function overdueTasks(bundles: readonly SavedBundle[], today: string, chi
   }
   return late.sort((a, b) => a.task.dueDate.localeCompare(b.task.dueDate));
 }
+
+/** Unticked tasks with no day and no event to give them one, the newer message first. */
+export function undatedTasks(bundles: readonly SavedBundle[], childId?: string): readonly { readonly bundleId: string; readonly task: ChecklistTaskItem }[] {
+  const seen = new Set<string>();
+  return bundles.flatMap((bundle) =>
+    bundle.tasks.flatMap((task) => {
+      const isTied = bundle.events.some(({ id }) => id === task.eventId);
+      if (task.completed || task.dueDate || isTied || (childId && task.childId !== childId)) return [];
+      const { eventId: _, ...rest } = task;
+      const key = taskSignature(rest);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ bundleId: bundle.id, task }];
+    }),
+  );
+}

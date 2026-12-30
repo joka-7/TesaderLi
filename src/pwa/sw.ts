@@ -25,5 +25,5 @@ registerRoute(
   "POST",
 );
 
-// The privacy page is a file of its own, not a screen of the app.
-registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/privacy\.html$/] }));
+// Each privacy page is a file of its own, not a screen of the app.
+registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/privacy(-en|-fr)?\.html$/] }));

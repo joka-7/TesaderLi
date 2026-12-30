@@ -35,7 +35,7 @@ export function FamilySettings({ family, onChange }: FamilySettingsProps) {
                 type="button"
                 aria-label={t.remove(child.name)}
                 onClick={() => onChange(family.filter(({ id }) => id !== child.id))}
-                className="p-2 text-muted"
+                className="icon-btn text-muted"
               >
                 <Icon name="close" size={16} />
               </button>

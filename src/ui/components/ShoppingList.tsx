@@ -108,7 +108,10 @@ export function ShoppingList({ items, onChange, onRemove }: ShoppingListProps) {
                       setEditedId(null);
                     }}
                     onCancel={() => setEditedId(null)}
-                    onRemove={() => onRemove(item.id)}
+                    onRemove={() => {
+                      setEditedId(null);
+                      onRemove(item.id);
+                    }}
                   />
                 </li>
               ) : (
