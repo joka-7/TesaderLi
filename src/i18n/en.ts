@@ -124,6 +124,7 @@ export const en: Texts = {
     upcoming: "Coming up",
     whose: "Whose to show",
     everyone: "Everyone",
+    overdue: "Overdue",
     nothingAhead: "Nothing coming up here.",
     whole: "Everything ahead",
   },
@@ -143,6 +144,9 @@ export const en: Texts = {
     tasks: (amount) => `Tasks (${amount})`,
     shopping: (amount) => `Shopping (${amount})`,
     contacts: (amount) => `Contacts (${amount})`,
+    deleteMessage: "Delete this message",
+    deleteQuestion: "Delete this message and everything found in it?",
+    deleteNote: "What is already in your calendar stays there.",
     noEvents: "No events here",
     noTasks: "No tasks here",
     skipped: (amount) =>
@@ -305,6 +309,12 @@ export const en: Texts = {
     restore: "Restore a file",
     restored: "✓ The backup was restored, together with what was already here.",
     unreadable: "This isn't a TesaderLi backup file, or it is damaged.",
+  },
+
+  crash: {
+    title: "Something went wrong",
+    note: "What is kept on the phone wasn't deleted. You can open the app again, or save a backup first.",
+    reopen: "Open again",
   },
 
   deletion: {

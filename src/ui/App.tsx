@@ -271,6 +271,10 @@ export function App({
           }
           onOpen={openBundleAt}
           onBack={goHome}
+          onDelete={() => {
+            change((now) => ({ ...now, bundles: now.bundles.filter(({ id }) => id !== openBundle.id) }));
+            goHome();
+          }}
         />
       ) : (
         <HomeScreen

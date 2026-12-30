@@ -2,6 +2,8 @@
 
 הופך הודעות וואטסאפ, תמונות, PDF ומה שכותבים לבד לאירועים ביומן, משימות, רשימת קניות ואנשי קשר. הכול רץ בדפדפן, בלי שרת.
 
+**[tesaderli.vercel.app](https://tesaderli.vercel.app/)**
+
 ## איך זה עובד
 
 1. מדביקים הודעה, בוחרים תמונה או PDF, או משתפים ישר מאנדרואיד (אחרי הוספה למסך הבית).
@@ -27,6 +29,7 @@ npm install
 npm run dev
 npm test
 npm run build
+npm run e2e   # בדפדפן, על מה שנבנה; פעם ראשונה: npx playwright install chromium
 ```
 
 נדרש Node 22.12 ומעלה.

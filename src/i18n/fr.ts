@@ -136,6 +136,7 @@ export const fr = typeset<Texts>({
     upcoming: "À venir",
     whose: "Pour qui afficher",
     everyone: "Tous",
+    overdue: "En retard",
     nothingAhead: "Rien de prévu ici.",
     whole: "Voir toute la suite",
   },
@@ -156,6 +157,9 @@ export const fr = typeset<Texts>({
     tasks: (amount) => `Tâches (${amount})`,
     shopping: (amount) => `Courses (${amount})`,
     contacts: (amount) => `Contacts (${amount})`,
+    deleteMessage: "Supprimer ce message",
+    deleteQuestion: "Supprimer ce message et tout ce qui y a été trouvé ?",
+    deleteNote: "Ce qui est déjà dans votre agenda y reste.",
     noEvents: "Aucun événement ici",
     noTasks: "Aucune tâche ici",
     skipped: (amount) =>
@@ -324,6 +328,12 @@ export const fr = typeset<Texts>({
     restore: "Restaurer",
     restored: "✓ La sauvegarde est restaurée, avec ce qui était déjà là.",
     unreadable: "Ce n'est pas un fichier de sauvegarde TesaderLi, ou il est abîmé.",
+  },
+
+  crash: {
+    title: "Un problème est survenu",
+    note: "Ce qui est enregistré sur le téléphone n'a pas été effacé. Vous pouvez rouvrir l'application, ou d'abord enregistrer une sauvegarde.",
+    reopen: "Rouvrir",
   },
 
   deletion: {

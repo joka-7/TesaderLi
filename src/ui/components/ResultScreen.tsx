@@ -22,6 +22,7 @@ import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
 import { AccountActions } from "./AccountActions";
 import { ChangeNotice } from "./ChangeNotice";
 import { ContactList } from "./ContactList";
+import { DeleteMessage } from "./DeleteMessage";
 import { AddActions, EventCard, type AppButton } from "./EventCard";
 import { EventForm } from "./EventForm";
 import { Page } from "./Page";
@@ -61,6 +62,8 @@ export interface ResultScreenProps {
   readonly onKeepBoth: (change: EventChange) => void;
   readonly onOpen: (bundleId: string, itemId: string) => void;
   readonly onBack: () => void;
+  /** Left out where there is nothing saved to remove, as in the guide. */
+  readonly onDelete?: () => void;
 }
 
 export function ResultScreen({
@@ -81,6 +84,7 @@ export function ResultScreen({
   onKeepBoth,
   onOpen,
   onBack,
+  onDelete,
 }: ResultScreenProps) {
   const { events, tasks, shopping, contacts, changes = [] } = bundle;
   const [tab, setTab] = useState<Tab>(() => {
@@ -341,6 +345,7 @@ export function ResultScreen({
           />
         )}
         {tab === "contacts" && <ContactList contacts={contacts} />}
+        {onDelete && <DeleteMessage onDelete={onDelete} />}
       </div>
     </Page>
   );

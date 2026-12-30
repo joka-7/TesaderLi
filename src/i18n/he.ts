@@ -142,6 +142,7 @@ export const he = {
     upcoming: "בקרוב",
     whose: "של מי להציג",
     everyone: "כולם",
+    overdue: "באיחור",
     nothingAhead: "אין כאן כלום בקרוב.",
     whole: "כל מה שבהמשך",
   },
@@ -161,6 +162,9 @@ export const he = {
     tasks: (count: number) => `משימות (${count})`,
     shopping: (count: number) => `קניות (${count})`,
     contacts: (count: number) => `אנשי קשר (${count})`,
+    deleteMessage: "מחיקת ההודעה",
+    deleteQuestion: "למחוק את ההודעה וכל מה שנמצא בה?",
+    deleteNote: "מה שכבר נוסף ליומן נשאר ביומן.",
     noEvents: "אין כאן אירועים",
     noTasks: "אין כאן משימות",
     skipped: (count: number) =>
@@ -321,6 +325,12 @@ export const he = {
     restore: "שחזור מקובץ",
     restored: "✓ הגיבוי שוחזר, יחד עם מה שכבר היה כאן.",
     unreadable: "זה לא קובץ גיבוי של תסדר לי, או שהוא נפגם.",
+  },
+
+  crash: {
+    title: "משהו השתבש",
+    note: "מה ששמור בטלפון לא נמחק. אפשר לפתוח מחדש, או לשמור גיבוי קודם.",
+    reopen: "לפתוח מחדש",
   },
 
   deletion: {
