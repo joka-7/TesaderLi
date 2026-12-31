@@ -49,6 +49,7 @@ Reply with ONLY one JSON object, no other text:
 
 Rules:
 - ${languageRule(itemLanguage)} The top "title" names the whole message in 2-4 words.
+- The person may have added their own words to the message, saying what something is or who it is for. Use them for titles and the rest.
 - Take only what the message says. Use null for anything it doesn't state, above all times. Never guess.
 - A weekday, "tomorrow", or a day and month without a year means the nearest such date from today on.
 - "endDate" is the last day of an event that spans several days.

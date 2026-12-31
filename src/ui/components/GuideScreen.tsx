@@ -104,7 +104,7 @@ function LessonRun({ onFinished, onAction, onMenu, onClose, ...sample }: LessonR
   /** Only the control of this step works, and no link leaves the page: the message is made up. */
   function hold(event: MouseEvent): void {
     const pressed = event.target as Element;
-    if (step && pressed.closest(targetSelector(step.target)) && !pressed.closest("a")) return;
+    if (step && pressed.closest(targetSelector(step.target)) && !pressed.closest("a, [data-file]")) return;
     event.preventDefault();
     event.stopPropagation();
   }

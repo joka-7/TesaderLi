@@ -16,30 +16,29 @@ export interface AddActionsProps {
   readonly googleLink: string;
   /** The card has nowhere else that says which reminders there are. */
   readonly namesReminders?: boolean;
-  /** Hands over the event as a file, reminders included. Left out where the card offers it itself. */
-  readonly onFile?: (() => void) | undefined;
+  /** Hands over the event as a calendar file, reminders included. */
+  readonly onFile: () => void;
 }
 
-/** Adding without an account. */
+/** Adding without an account: the phone's own calendar first, as in the sister apps, and Google's link beside it. */
 export function AddActions({ event, googleLink, namesReminders = false, onFile }: AddActionsProps) {
   const hasReminders = upcomingReminders(event, new Date()).length > 0;
   return (
-    <>
-      <a href={googleLink} target="_blank" rel="noreferrer" data-guide="calendar" className="btn mt-2.5">
-        {t.event.addToGoogle}
+    <div data-guide="calendar" className="mt-2.5">
+      {/* Marked, so that the guide doesn't hand over a file for its made-up event. */}
+      <button type="button" data-file onClick={onFile} className="btn">
+        {t.event.addToMine}
+      </button>
+      {!opensFiles() && <p className="mt-1 text-xs text-muted">{t.result.fileDownloads}</p>}
+      <a href={googleLink} target="_blank" rel="noreferrer" className="btn-outline mt-2">
+        {t.event.openGoogle}
       </a>
-      <p className="mt-1.5 text-xs text-muted">
-        {t.event.googleReminder}{" "}
-        {hasReminders &&
-          (namesReminders ? t.event.remindersInFile(remindersLabel(event, new Date())) : t.event.remindersInFileOnly)}
-      </p>
-      {onFile && (
-        <button type="button" onClick={onFile} className="-mb-1 w-full py-2 text-center text-sm font-medium text-accent">
-          {opensFiles() ? t.event.openFile : t.event.downloadFile}
-          {hasReminders && t.event.withReminders}
-        </button>
+      {hasReminders && (
+        <p className="mt-1.5 text-xs text-muted">
+          {t.event.googleReminder} {namesReminders && t.event.remindersInFile(remindersLabel(event, new Date()))}
+        </p>
       )}
-    </>
+    </div>
   );
 }
 
@@ -83,15 +82,13 @@ export interface EventCardProps {
   /** Opens WhatsApp with the event ready to send. */
   readonly messageLink: string;
   readonly appButton?: AppButton | undefined;
-  /** Hands over the event as a file, where there is no connected calendar. */
-  readonly onFile?: (() => void) | undefined;
   readonly onEdit: () => void;
   readonly onRemindersChange: (reminders: readonly Reminder[]) => void;
   /** How the event gets into a calendar. */
   readonly children: ReactNode;
 }
 
-export function EventCard({ event, family, messageLink, appButton, onFile, onEdit, onRemindersChange, children }: EventCardProps) {
+export function EventCard({ event, family, messageLink, appButton, onEdit, onRemindersChange, children }: EventCardProps) {
   const hourIsMissing = event.isAllDay && event.category !== "exam" && event.startDate === event.endDate;
   const waze = wazeLink(event);
   return (
@@ -132,11 +129,6 @@ export function EventCard({ event, family, messageLink, appButton, onFile, onEdi
         <a href={messageLink} target="_blank" rel="noreferrer" className={SMALL_ACTION}>
           {t.event.whatsapp}
         </a>
-        {onFile && (
-          <button type="button" onClick={onFile} className={SMALL_ACTION}>
-            {t.event.file}
-          </button>
-        )}
         {appButton && (
           <a href={appButton.href} target="_blank" rel="noreferrer" className={SMALL_ACTION}>
             {appButton.text}
