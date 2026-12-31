@@ -90,3 +90,6 @@ function tripText({ title, events, tasks }: ExtractedBundle): string {
 export function appMyTripLink(bundle: ExtractedBundle, message: string): string {
   return link(APP_MY_TRIP, { trip: "1", text: (message || tripText(bundle)).slice(0, MAX_TRIP_TEXT) });
 }
+
+/** Where each of the other apps opens. */
+export const APP_HOMES = { kandone: KANDONE, azkavanu: AZ_KAVANU, stepbylearn: STEP_BY_LEARN, appmytrip: APP_MY_TRIP } as const;

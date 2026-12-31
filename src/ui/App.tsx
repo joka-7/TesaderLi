@@ -1,5 +1,8 @@
 import {
+  EXTERNAL_CHAT_PROVIDERS,
   isConfigReady,
+  isKnownProvider,
+  PROVIDERS,
   loadConfig,
   loadExternalChatFavorite,
   saveConfig,
@@ -38,10 +41,12 @@ import { ShoppingScreen } from "./components/ShoppingScreen";
 import { UndoBar } from "./components/UndoBar";
 import { showLanguage } from "./language";
 import { useScreens } from "./screens";
-import { showTheme } from "./theme";
+import { showTextSize, showTheme } from "./theme";
 import { useAppData } from "./useAppData";
 import { useCalendarAccount } from "./useCalendarAccount";
 import { useCloudSync } from "./useCloudSync";
+
+const providerName = (id: string): string => (isKnownProvider(id) ? PROVIDERS[id].name : id);
 
 const EMPTY_DRAFT: ExtractionInput = { text: "", files: [] };
 
@@ -104,6 +109,7 @@ export function App({
     if (screen.name !== "guide") document.querySelector("h1")?.focus({ preventScroll: true });
   }, [screen.name]);
   useEffect(() => showTheme(data.settings.theme), [data.settings.theme]);
+  useEffect(() => showTextSize(data.settings.textSize), [data.settings.textSize]);
   useEffect(() => watchForNewVersion?.(() => setHasNewVersion(true)), [watchForNewVersion]);
   // Loading again would drop a message or a chat reply that isn't sorted yet.
   const canReload = !draft.text && draft.files.length === 0 && screen.name !== "chat" && screen.name !== "guide" && screen.name !== "add";
@@ -135,6 +141,16 @@ export function App({
     return undefined;
   }
 
+  /** Through a chat app: the question goes there, and the answer is pasted back. */
+  function askOutside(input: ExtractionInput): void {
+    const question = chatQuestion(input.text, input.files.length, {
+      now: new Date(),
+      children: children.map(({ name }) => name),
+      ...itemLanguage,
+    });
+    open({ name: "chat", question, fileNames: input.files.map((file) => file.name) });
+  }
+
   async function submit(input: ExtractionInput, signal: AbortSignal): Promise<string | undefined> {
     // The stored config leaves out keys still being typed; the one on screen doesn't.
     if (isConfigReady(loadConfig())) {
@@ -142,12 +158,7 @@ export function App({
       return showResult(bundle, unreadPages);
     }
     if (favorite) {
-      const question = chatQuestion(input.text, input.files.length, {
-        now: new Date(),
-        children: children.map(({ name }) => name),
-        ...itemLanguage,
-      });
-      open({ name: "chat", question, fileNames: input.files.map((file) => file.name) });
+      askOutside(input);
     } else {
       open({ name: "setup" });
     }
@@ -281,7 +292,7 @@ export function App({
           onOpenSettings={openSettings}
           onClose={goHome}
         />
-      ) : screen.name === "chat" && favorite ? (
+      ) : screen.name === "chat" ? (
         <ChatScreen
           favorite={favorite}
           question={screen.question}
@@ -330,6 +341,12 @@ export function App({
           onSubmit={submit}
           onOpenBundle={openBundleAt}
           onSync={cloud?.needsSignIn && cloud.isBehind ? () => void cloud.sync() : null}
+          ai={{
+            keys: isConfigReady(config) ? config.providers.map(({ provider }) => providerName(provider)) : [],
+            chat: favorite ? EXTERNAL_CHAT_PROVIDERS[favorite].name : null,
+            onSettings: openAiSettings,
+          }}
+          onAskOutside={askOutside}
           onOpenSettings={openSettings}
           onOpenShopping={() => open({ name: "shopping" })}
           onAddByHand={() => open({ name: "add" })}

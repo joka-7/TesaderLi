@@ -4,7 +4,7 @@
  */
 
 import { isLanguage } from "../i18n";
-import { EMPTY_DATA, THEMES, type AppData, type Settings } from "./appData";
+import { EMPTY_DATA, TEXT_SIZES, THEMES, type AppData, type Settings } from "./appData";
 import { isIsoDate } from "./dates";
 import { LINKED_APPS } from "./linkedApps";
 import {
@@ -170,11 +170,13 @@ export function readSettings(value: unknown): Settings {
   if (!isFields(value)) return {};
   const reminders = readReminderDefaults(value["reminders"]);
   const theme = THEMES.find((t) => t === value["theme"]);
+  const textSize = TEXT_SIZES.find((size) => size === value["textSize"]);
   const hidden = value["hiddenApps"];
   const hiddenApps = Array.isArray(hidden) ? LINKED_APPS.filter((app) => hidden.includes(app)) : [];
   return {
     ...(reminders ? { reminders } : {}),
     ...(theme ? { theme } : {}),
+    ...(textSize ? { textSize } : {}),
     ...optional(value, "language", isLanguage),
     ...optional(value, "translateItems", isYes),
     ...(hiddenApps.length > 0 ? { hiddenApps } : {}),

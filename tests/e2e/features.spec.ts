@@ -49,3 +49,37 @@ test("opens the privacy page in the chosen language", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confidentialité dans TesaderLi");
   await expectAccessible(page);
 });
+
+test("makes the text larger and explains the settings when asked", async ({ page }) => {
+  await arrive(page);
+  await page.getByRole("button", { name: "הגדרות" }).click();
+  const hint = page.getByText("משנה את גודל הטקסט בכל המסכים.");
+  await expect(hint).toBeHidden();
+  await page.getByRole("switch", { name: "הצגת הסברים על כל ההגדרות" }).check();
+  await expect(hint).toBeVisible();
+  await page.getByRole("button", { name: "גדול" }).click();
+  await expect(page.locator("html")).toHaveCSS("font-size", "18px");
+});
+
+test("sets a reminder by any number and unit, and keeps it", async ({ page }) => {
+  await arrive(page);
+  await page.getByRole("button", { name: "הגדרות" }).click();
+  const timed = page.getByRole("region", { name: "תזכורות" }).getByRole("listitem").last();
+  await timed.getByRole("spinbutton", { name: "כמה" }).fill("45");
+  await timed.getByRole("combobox", { name: "יחידת זמן" }).selectOption("minutes");
+  await page.reload(); // the settings stay open
+  await expect(timed.getByRole("spinbutton", { name: "כמה" })).toHaveValue("45");
+  await expect(timed.getByRole("combobox", { name: "יחידת זמן" })).toHaveValue("minutes");
+});
+
+test("says there is no key, and asks an outside AI with one or without", async ({ page }) => {
+  await arrive(page);
+  await expect(page.getByRole("status")).toContainText("אין מפתח AI");
+  await page.getByRole("textbox").fill("מחר בשמונה אסיפת הורים");
+  await page.getByRole("button", { name: /לשאול AI חיצוני/ }).click();
+  await expect(page.getByRole("button", { name: /ChatGPT/ }).first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "חזרה" }).click();
+  await page.getByRole("button", { name: "הוספת מפתח" }).click();
+  await expect(page.getByRole("button", { name: /^AI ומפתחות/ })).toBeInViewport();
+});

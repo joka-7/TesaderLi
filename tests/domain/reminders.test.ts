@@ -75,7 +75,7 @@ describe("readReminder", () => {
     { kind: "day", daysBefore: 29, time: "09:00" },
     { kind: "day", daysBefore: 1.5, time: "09:00" },
     { kind: "day", daysBefore: 1, time: "25:00" },
-    { kind: "before", amount: 0, unit: "hours" },
+    { kind: "before", amount: -1, unit: "hours" },
     { kind: "before", amount: 700, unit: "hours" },
     { kind: "before", amount: 1, unit: "weeks" },
   ])("refuses %o", (value) => expect(readReminder(value)).toBeUndefined());

@@ -1,15 +1,16 @@
 /** Hebrew: the first language, whose shape the others follow. */
 
-import type { Department, ReminderUnit, TaskCategory } from "../domain/models";
+import type { Department, SpokenUnit, TaskCategory } from "../domain/models";
 import { isolated } from "./isolated";
 
 const WEEKDAYS = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"] as const;
 
 /** One, two and many, the way Hebrew counts them. */
-const UNITS: Readonly<Record<ReminderUnit, readonly [one: string, two: string, many: string]>> = {
+const UNITS: Readonly<Record<SpokenUnit, readonly [one: string, two: string, many: string]>> = {
   minutes: ["דקה", "שתי דקות", "דקות"],
   hours: ["שעה", "שעתיים", "שעות"],
   days: ["יום", "יומיים", "ימים"],
+  weeks: ["שבוע", "שבועיים", "שבועות"],
 };
 
 /** "לאימון", or "ל-Zoom" before a title that doesn't open with a Hebrew letter. */
@@ -55,8 +56,34 @@ export const he = {
     hours: (from: string, to: string) => `${from} עד ${to}`,
   },
 
+  freeChat: {
+    titleKeyed: "צ'אט חינמי, גם כשיש מפתח",
+    howKeyed: 'במסך הבית לוחצים על "לשאול AI חיצוני", ומדביקים שם את התשובה.',
+    title: "אין לך מפתח, או שזה מסובך? אפשר גם בלי",
+    how: "מעתיקים את ההודעה לצ'אט חינמי, ומדביקים כאן את התשובה.",
+    choose: "באיזה צ'אט להשתמש?",
+    eachTime: "לבחור כל פעם",
+    next: (name: string | null) => (name ? `נבחר ${name}. לוחצים "תסדר לי" והצ'אט ייפתח.` : "בוחרים צ'אט, ואז לוחצים \"תסדר לי\"."),
+    withKey: "יש לך מפתח? הסידור יקרה כאן",
+    explain: "מה זה מפתח, וכמה זה עולה?",
+    answers: [
+      ["מה זה מפתח?", "קוד אישי שמקבלים מהאתר של שירות AI, כמו Google. איתו האפליקציה שואלת את ה-AI בשמך."],
+      ["כמה זה עולה?", "ל-Google Gemini ול-Groq יש מפתח חינמי, עם מגבלה על מספר השאלות."],
+      ["ומה זה מודל?", "הגרסה של ה-AI שעונה לך. כבר נבחרה אחת, ולא חייבים לשנות."],
+    ] as readonly (readonly [string, string])[],
+    more: "עוד מילים מעולם ה-AI, באתר אחר ↗",
+    keyNote: "המפתח נשמר רק בטלפון הזה ונשלח רק לשירות שלו.",
+    addAnother: "הוספת מפתח",
+  },
   reminders: {
-    before(amount: number, unit: ReminderUnit): string {
+    atStart: "בתחילת האירוע",
+    beforeStart: "לפני ההתחלה",
+    beforeDay: "לפני האירוע",
+    howMany: "כמה",
+    whichUnit: "יחידת זמן",
+    unitNames: { minutes: "דקות", hours: "שעות", days: "ימים", weeks: "שבועות" },
+    invalid: (max: number) => `צריך לרשום מספר מ-1 עד ${max}.`,
+    before(amount: number, unit: SpokenUnit): string {
       const [one, two, many] = UNITS[unit];
       if (amount === 1) return `${one} לפני`;
       return amount === 2 ? `${two} לפני` : `${amount} ${many} לפני`;
@@ -129,6 +156,11 @@ export const he = {
   },
 
   home: {
+    withKey: (names: string) => `✓ יש מפתח AI (${names})`,
+    noKey: "אין מפתח AI",
+    noKeyChat: (chat: string) => `אין מפתח AI, הסידור עובר דרך ${chat}`,
+    toSettings: "הוספת מפתח",
+    askOutside: "לשאול AI חיצוני ↗",
     question: "מה לסדר לך?",
     placeholder: "מדביקים הודעה, או כותבים משימות ורשימת קניות במילים שלך",
     image: "תמונה",
@@ -150,8 +182,6 @@ export const he = {
     showAll: "להציג הכול",
     shoppingList: (count: number) => `רשימת קניות (${count})`,
     addByHand: "+ הוספה ידנית",
-    now: "דחוף וקרוב",
-    schedule: "כל הלו״ז",
     nothingAhead: "אין כאן כלום בקרוב.",
     whole: "כל מה שבהמשך",
   },
@@ -285,25 +315,31 @@ export const he = {
   },
 
   preferences: {
-    groups: { family: "משפחה ושפה", look: "מראה ותזכורות", ai: "AI ואפליקציות", backup: "גיבוי ופרטים" },
+    groups: { help: "עזרה והתקנה", display: "תצוגה", family: "ילדים ותזכורות", ai: "AI ואפליקציות", backup: "סנכרון וגיבוי", myApps: "האפליקציות שלי", about: "על האפליקציה" },
+    guideHint: "מה יש באפליקציה, ואיך משתמשים בה",
+    explainShow: "הצגת הסברים על כל ההגדרות",
+    textSize: "גודל גופן",
+    textSizes: { small: "קטן", normal: "רגיל", large: "גדול" },
+    textSizeHint: "משנה את גודל הטקסט בכל המסכים.",
+    code: "קוד",
+    allApps: "כל האפליקציות",
+    allAppsUse: "מה כל אפליקציה עושה, עם קישור לכולן",
+    credit: "נבנה על ידי joka-7",
     language: "שפה",
     translateItems: "לתרגם גם אירועים ומשימות",
     translateItemsHint: "מההודעה הבאה, ה-AI יכתוב אותם בעברית גם כשההודעה בשפה אחרת. המקום ושמות אנשי הקשר נשארים כמו בהודעה.",
     reminders: "תזכורות",
-    remindersSummary: "מבחן וכל אירוע עם שעה",
     remindersNote: "שינוי כאן חל על הודעות חדשות. באירוע שכבר נמצא משנים על הכרטיס שלו.",
-    exam: "מבחן",
-    timed: "כל אירוע אחר עם שעה",
+    exam: "אירוע של יום שלם",
+    examHint: "למשל מבחן, טיול או חופשה. חל גם על מבחן עם שעה.",
+    timed: "אירוע עם שעה",
     ai: "AI ומפתחות",
     aiKeys: (names: string) => `${names}, המפתח שמור רק בטלפון`,
     aiChat: (name: string) => `בלי מפתח, דרך ${name}`,
     aiMissing: "עוד לא הוגדר",
-    aiNote:
-      "המפתח נשמר רק בטלפון הזה ונשלח רק לשירות שלו. כשיש מפתח משתמשים בו, ובלי מפתח בצ'אט המועדף.",
     theme: "מראה",
     themes: { system: "לפי הטלפון", light: "בהיר", dark: "כהה" },
     apps: "שליחה לאפליקציות אחרות",
-    appsOff: "כבוי",
     appsNote:
       "כפתור מופיע רק איפה שהוא מתאים. רק לחיצה עליו מעבירה את הפרטים, ובאפליקציה השנייה מאשרים לפני שמשהו נשמר.",
     appNames: { kandone: "KanDOne", azkavanu: "אז קבענו", stepbylearn: "StepByLearn", appmytrip: "AppMyTrip" },
@@ -325,7 +361,6 @@ export const he = {
     installByHand: 'בתפריט של הדפדפן: "התקנת האפליקציה" או "הוספה למסך הבית".',
     feedback: "משוב במייל",
     privacy: "פרטיות",
-    maker: "של מי האפליקציה",
     website: "האתר",
   },
 

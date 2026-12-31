@@ -9,8 +9,6 @@ import { Choices } from "./Choices";
 
 const FIRST_DAYS = 5;
 const EVERYONE = "";
-/** How many lines the card at the top holds. */
-const NOW_ROWS = 3;
 
 const idOf = (item: UpcomingItem): string => (item.kind === "event" ? item.event.id : item.task.id);
 
@@ -88,34 +86,6 @@ function Lines({ lines, family, onOpen }: LinesProps) {
 
 export interface UpcomingListProps extends Omit<LinesProps, "lines"> {
   readonly bundles: readonly SavedBundle[];
-}
-
-/** What can't wait, above everything else: overdue tasks and what comes first. */
-export function NowCard({ bundles, family, onOpen }: UpcomingListProps) {
-  const today = israelNow(new Date()).date;
-  const [next] = upcomingDays(bundles, today);
-  const coming = next ? dayLines(next.date, next.items, today) : [];
-  // The overdue don't crowd out what is next.
-  const late = overdueTasks(bundles, today).slice(0, coming.length > 0 ? NOW_ROWS - 1 : NOW_ROWS).map(lateLine);
-  const lines = [...late, ...coming].slice(0, NOW_ROWS);
-  if (lines.length === 0) return null;
-  return (
-    <section aria-labelledby="now" className="card pb-0.5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="now" className="text-lg font-bold">
-          {t.home.now}
-        </h2>
-        <button
-          type="button"
-          onClick={() => document.getElementById("upcoming")?.scrollIntoView({ behavior: "smooth" })}
-          className="-my-2 min-h-11 text-sm font-medium text-accent"
-        >
-          {t.home.schedule}
-        </button>
-      </div>
-      <Lines lines={lines} family={family} onOpen={onOpen} />
-    </section>
-  );
 }
 
 /** What is ahead, from all the messages together. */

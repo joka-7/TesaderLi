@@ -9,7 +9,7 @@ import { errorText, type ErrorText } from "../errorText";
 import { Alert } from "./Alert";
 import { Icon, type IconProps } from "./Icon";
 import { Page } from "./Page";
-import { NowCard, UpcomingList } from "./UpcomingList";
+import { UpcomingList } from "./UpcomingList";
 
 /** Older ones wait behind a button. */
 const FIRST_SHOWN = 10;
@@ -36,6 +36,9 @@ export interface HomeScreenProps {
   /** Changes wait for the person to sign in to Drive again; `null` when nothing waits. */
   readonly onSync: (() => void) | null;
   readonly onOpenSettings: () => void;
+  /** The names of the services with a key, and the chat used without one. Left out in the guide. */
+  readonly ai?: { readonly keys: readonly string[]; readonly chat: string | null; readonly onSettings: () => void };
+  readonly onAskOutside?: (draft: ExtractionInput) => void;
   /** Both left out in the guide. */
   readonly onOpenShopping?: () => void;
   readonly onAddByHand?: () => void;
@@ -50,6 +53,8 @@ export function HomeScreen({
   onOpenBundle,
   onSync,
   onOpenSettings,
+  ai,
+  onAskOutside,
   onOpenShopping,
   onAddByHand,
 }: HomeScreenProps) {
@@ -109,7 +114,17 @@ export function HomeScreen({
         </div>
       )}
       <div className="space-y-3 px-4 py-4">
-        <NowCard bundles={bundles} family={family} onOpen={onOpenBundle} />
+        {ai &&
+          (ai.keys.length > 0 ? (
+            <p className="px-1 text-sm text-muted">{t.home.withKey(ai.keys.join(", "))}</p>
+          ) : (
+            <div role="status" className="flex items-center justify-between gap-3 rounded-2xl bg-note px-3 py-1.5 text-sm">
+              <span>{ai.chat ? t.home.noKeyChat(ai.chat) : t.home.noKey}</span>
+              <button type="button" onClick={ai.onSettings} className="min-h-11 shrink-0 px-1 font-bold text-accent">
+                {t.home.toSettings}
+              </button>
+            </div>
+          ))}
 
         <div className="card">
           <div className="mb-2 flex items-center justify-between gap-3">
@@ -124,7 +139,7 @@ export function HomeScreen({
           </div>
           <textarea
             id="message"
-            rows={3}
+            rows={6}
             value={draft.text}
             onChange={(event) => onDraftChange({ ...draft, text: event.target.value })}
             placeholder={t.home.placeholder}
@@ -179,6 +194,16 @@ export function HomeScreen({
         <button type="button" data-guide="sort" className="btn" disabled={busy || isEmpty} onClick={() => void submit()}>
           {busy ? t.home.reading : t.sort}
         </button>
+        {onAskOutside && !busy && (
+          <button
+            type="button"
+            className="btn-outline mt-2 disabled:opacity-50"
+            disabled={isEmpty}
+            onClick={() => onAskOutside({ text: draft.text.trim(), files: draft.files })}
+          >
+            {t.home.askOutside}
+          </button>
+        )}
         {busy && (
           <button
             type="button"

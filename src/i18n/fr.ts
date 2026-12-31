@@ -1,10 +1,10 @@
-import type { ReminderUnit } from "../domain/models";
+import type { SpokenUnit } from "../domain/models";
 import type { Texts } from "./he";
 import { INSTALLED_NAME, isolated } from "./isolated";
 
 const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"] as const;
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."] as const;
-const UNITS: Readonly<Record<ReminderUnit, string>> = { minutes: "minute", hours: "heure", days: "jour" };
+const UNITS: Readonly<Record<SpokenUnit, string>> = { minutes: "minute", hours: "heure", days: "jour", weeks: "semaine" };
 
 const short = (day: number, month: number): string => `${day === 1 ? "1er" : day} ${MONTHS[month - 1] ?? ""}`;
 /** "1 tâche", "2 tâches" */
@@ -57,7 +57,33 @@ export const fr = typeset<Texts>({
     hours: (from, to) => `${from} à ${to}`,
   },
 
+  freeChat: {
+    titleKeyed: "Un chat gratuit, même avec une clé",
+    howKeyed: "Sur l’écran d’accueil, appuyez sur « Demander à une IA externe », puis collez-y la réponse.",
+    title: "Pas de clé, ou trop compliqué ? On peut s’en passer",
+    how: "Copiez le message dans un chat gratuit, puis collez la réponse ici.",
+    choose: "Quel chat utiliser ?",
+    eachTime: "Choisir chaque fois",
+    next: (name: string | null) => (name ? `${name} est choisi. Triez un message et le chat s’ouvre.` : "Choisissez un chat, puis triez un message."),
+    withKey: "Vous avez une clé ? Le tri se fait ici",
+    explain: "Qu’est-ce qu’une clé, et combien ça coûte ?",
+    answers: [
+      ["Qu’est-ce qu’une clé ?", "Un code personnel donné par le site d’un service d’IA, comme Google. Avec elle, l’application interroge l’IA pour vous."],
+      ["Combien ça coûte ?", "Google Gemini et Groq ont une clé gratuite, avec un nombre limité de questions."],
+      ["Et un modèle ?", "La version de l’IA qui vous répond. Une est déjà choisie, inutile de la changer."],
+    ] as readonly (readonly [string, string])[],
+    more: "D’autres mots de l’IA, sur un autre site ↗",
+    keyNote: "La clé reste sur ce téléphone, et n’est envoyée qu’à son propre service.",
+    addAnother: "Ajouter une clé",
+  },
   reminders: {
+    atStart: "Au début",
+    beforeStart: "Avant le début",
+    beforeDay: "Avant le jour",
+    howMany: "Combien",
+    whichUnit: "Unité de temps",
+    unitNames: { minutes: "minutes", hours: "heures", days: "jours", weeks: "semaines" },
+    invalid: (max: number) => `Saisissez un nombre de 1 à ${max}.`,
     before: (amount, unit) => `${count(amount, UNITS[unit])} avant`,
     sameDay: "le jour même",
     at: (day, time) => `${day} à ${time}`,
@@ -122,6 +148,11 @@ export const fr = typeset<Texts>({
   },
 
   home: {
+    withKey: (names: string) => `✓ Clé IA configurée (${names})`,
+    noKey: "Pas de clé IA",
+    noKeyChat: (chat: string) => `Pas de clé IA, le tri passe par ${chat}`,
+    toSettings: "Ajouter une clé",
+    askOutside: "Demander à une IA externe ↗",
     question: "Que faut-il organiser ?",
     placeholder: "Collez un message, ou écrivez des tâches et une liste de courses avec vos mots",
     image: "Image",
@@ -144,8 +175,6 @@ export const fr = typeset<Texts>({
     showAll: "Tout afficher",
     shoppingList: (count) => `Liste de courses (${count})`,
     addByHand: "+ Ajouter à la main",
-    now: "Urgent et à venir",
-    schedule: "Tout le programme",
     nothingAhead: "Rien de prévu ici.",
     whole: "Voir toute la suite",
   },
@@ -284,27 +313,33 @@ export const fr = typeset<Texts>({
   },
 
   preferences: {
-    groups: { family: "Famille et langue", look: "Affichage et rappels", ai: "IA et applications", backup: "Sauvegarde et infos" },
+    groups: { help: "Aide et installation", display: "Affichage", family: "Enfants et rappels", ai: "IA et applications", backup: "Synchro et sauvegarde", myApps: "Mes applications", about: "À propos" },
+    guideHint: "Ce que contient l'application, et comment l'utiliser",
+    explainShow: "Expliquer tous les réglages",
+    textSize: "Taille du texte",
+    textSizes: { small: "Petite", normal: "Normale", large: "Grande" },
+    textSizeHint: "Change la taille du texte sur tous les écrans.",
+    code: "Code",
+    allApps: "Toutes les applications",
+    allAppsUse: "Ce que fait chaque application, avec un lien",
+    credit: "Créé par joka-7",
     language: "Langue",
     translateItems: "Traduire aussi les événements et les tâches",
     translateItemsHint:
       "Dès le prochain message, l'IA les écrit en français, même si le message est dans une autre langue. Le lieu et les noms des contacts restent comme dans le message.",
     reminders: "Rappels",
-    remindersSummary: "Contrôles et événements avec une heure",
     remindersNote:
       "Un changement ici vaut pour les nouveaux messages. Pour un événement déjà là, modifiez-le sur sa fiche.",
-    exam: "Contrôle",
-    timed: "Tout autre événement avec une heure",
+    exam: "Événement d’une journée",
+    examHint: "Par exemple un contrôle, une sortie ou des vacances. Vaut aussi pour un contrôle avec une heure.",
+    timed: "Événement avec une heure",
     ai: "IA et clés",
     aiKeys: (names) => `${names}, la clé reste sur ce téléphone`,
     aiChat: (name) => `Sans clé, avec ${name}`,
     aiMissing: "Pas encore configurée",
-    aiNote:
-      "La clé reste sur ce téléphone et n'est envoyée qu'à son service. S'il y a une clé, l'application l'utilise. Sinon, elle passe par votre chat favori.",
     theme: "Apparence",
     themes: { system: "Comme le téléphone", light: "Clair", dark: "Sombre" },
     apps: "Envoi vers d'autres applications",
-    appsOff: "Désactivé",
     appsNote:
       "Un bouton n'apparaît que là où il est utile. Seul un appui transmet les détails, et vous confirmez dans l'autre application avant tout enregistrement.",
     appNames: { kandone: "KanDOne", azkavanu: "Az Kavanu", stepbylearn: "StepByLearn", appmytrip: "AppMyTrip" },
@@ -328,7 +363,6 @@ export const fr = typeset<Texts>({
       "Dans le menu du navigateur : « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
     feedback: "Votre avis par e-mail",
     privacy: "Confidentialité",
-    maker: "Qui a créé l'application",
     website: "Site",
   },
 

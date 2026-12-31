@@ -33,7 +33,7 @@ export function BackupSettings({ data, onRestore }: BackupSettingsProps) {
       <h3 id="backup" className="text-base font-bold">
         {t.backup.title}
       </h3>
-      <p className="mt-0.5 text-sm text-muted">
+      <p className="settings-explain mt-0.5 text-sm text-muted">
         {t.backup.note}
       </p>
       <label className="mt-2.5 block">

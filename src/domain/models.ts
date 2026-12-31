@@ -12,6 +12,8 @@ export type TaskCategory = (typeof TASK_CATEGORIES)[number];
 
 export const REMINDER_UNITS = ["minutes", "hours", "days"] as const;
 export type ReminderUnit = (typeof REMINDER_UNITS)[number];
+/** Weeks are stored as days, and said as weeks. */
+export type SpokenUnit = ReminderUnit | "weeks";
 
 /** On a day, at an hour of its own: "3 days before, at 9:00". Zero days is the event's own day. */
 export interface DayReminder {

@@ -1,6 +1,5 @@
 import { LINKED_APPS, type LinkedApp } from "../../domain/linkedApps";
-import { isolated, t } from "../../i18n";
-import { SettingsRow } from "./SettingsRow";
+import { t } from "../../i18n";
 
 export interface LinkedAppSettingsProps {
   readonly hidden: readonly LinkedApp[];
@@ -11,11 +10,11 @@ export interface LinkedAppSettingsProps {
 export function LinkedAppSettings({ hidden, onChange }: LinkedAppSettingsProps) {
   const shown = LINKED_APPS.filter((app) => !hidden.includes(app));
   return (
-    <SettingsRow
-      title={t.preferences.apps}
-      summary={shown.length > 0 ? shown.map((app) => isolated(t.preferences.appNames[app])).join(", ") : t.preferences.appsOff}
-    >
-      <p className="text-sm text-muted">{t.preferences.appsNote}</p>
+    <section aria-labelledby="linked-apps" className="card">
+      <h3 id="linked-apps" className="text-base font-bold">
+        {t.preferences.apps}
+      </h3>
+      <p className="settings-explain text-sm text-muted">{t.preferences.appsNote}</p>
       <ul className="mt-1">
         {LINKED_APPS.map((app) => (
           <li key={app}>
@@ -27,7 +26,7 @@ export function LinkedAppSettings({ hidden, onChange }: LinkedAppSettingsProps) 
               <input
                 type="checkbox"
                 role="switch"
-                className="check"
+                className="switch"
                 checked={shown.includes(app)}
                 onChange={() => onChange(shown.includes(app) ? [...hidden, app] : hidden.filter((h) => h !== app))}
               />
@@ -35,6 +34,6 @@ export function LinkedAppSettings({ hidden, onChange }: LinkedAppSettingsProps) 
           </li>
         ))}
       </ul>
-    </SettingsRow>
+    </section>
   );
 }

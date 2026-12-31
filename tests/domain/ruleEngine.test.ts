@@ -50,7 +50,7 @@ describe("defaultReminders", () => {
     ["training", false, defaults.timed],
     ["school_event", false, defaults.timed],
     ["general", false, defaults.timed],
-    ["school_event", true, []],
+    ["school_event", true, defaults.exam],
   ] as const)("%s, all day %s", (category, isAllDay, expected) => {
     expect(defaultReminders({ category, isAllDay }, defaults)).toEqual(expected);
   });

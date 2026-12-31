@@ -15,10 +15,14 @@ export const DATA_VERSION = 2;
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
+export const TEXT_SIZES = ["small", "normal", "large"] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
 /** Left out: still as the app came. */
 export interface Settings extends Stamped {
   readonly reminders?: ReminderDefaults;
   readonly theme?: Theme;
+  readonly textSize?: TextSize;
   readonly language?: Language;
   /** What the AI finds is written in `language`, whatever language the message is in. */
   readonly translateItems?: boolean;

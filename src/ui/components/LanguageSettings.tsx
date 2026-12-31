@@ -14,6 +14,7 @@ export function LanguageSettings({ settings, onChange }: LanguageSettingsProps) 
         {t.preferences.language}
       </h3>
       <Choices
+        isSegmented
         label="שפה / Language / Langue"
         options={LANGUAGES}
         value={settings.language ?? DEFAULT_LANGUAGE}
@@ -22,12 +23,12 @@ export function LanguageSettings({ settings, onChange }: LanguageSettingsProps) 
       <label className="mt-3 flex cursor-pointer items-center justify-between gap-3">
         <span>
           <span className="font-medium">{t.preferences.translateItems}</span>
-          <span className="block text-sm text-muted">{t.preferences.translateItemsHint}</span>
+          <span className="settings-explain block text-sm text-muted">{t.preferences.translateItemsHint}</span>
         </span>
         <input
           type="checkbox"
           role="switch"
-          className="check"
+          className="switch"
           checked={settings.translateItems ?? false}
           onChange={(event) => onChange({ translateItems: event.target.checked })}
         />

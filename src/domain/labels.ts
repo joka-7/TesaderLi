@@ -2,7 +2,7 @@
 
 import { t } from "../i18n";
 import { addDays, dayLabel, israelNow, shortDate } from "./dates";
-import type { CalendarEventItem, Reminder, SavedBundle } from "./models";
+import type { BeforeReminder, CalendarEventItem, Reminder, SavedBundle } from "./models";
 import { upcomingReminders } from "./reminders";
 
 /** "יום רביעי 30.12, 17:30 עד 19:00" */
@@ -14,13 +14,19 @@ export function eventWhen({ startDate, endDate, startTime, endTime, isAllDay }: 
 
 /** "3 ימים לפני"; "ביום עצמו" for the event's own day. */
 export function daysBeforeLabel(days: number): string {
-  return days === 0 ? t.reminders.sameDay : t.reminders.before(days, "days");
+  if (days === 0) return t.reminders.sameDay;
+  return days % 7 === 0 ? t.reminders.before(days / 7, "weeks") : t.reminders.before(days, "days");
+}
+
+function beforeLabel({ amount, unit }: BeforeReminder): string {
+  if (amount === 0) return t.reminders.atStart;
+  return unit === "days" ? daysBeforeLabel(amount) : t.reminders.before(amount, unit);
 }
 
 function reminderLabel(reminder: Reminder): string {
   return reminder.kind === "day"
     ? t.reminders.at(daysBeforeLabel(reminder.daysBefore), reminder.time.replace(/^0/, ""))
-    : t.reminders.before(reminder.amount, reminder.unit);
+    : beforeLabel(reminder);
 }
 
 /** "תזכורת 3 ימים לפני ב-9:00 ויום לפני ב-21:00" */

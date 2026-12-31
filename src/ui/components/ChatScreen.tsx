@@ -1,4 +1,4 @@
-import type { ExternalChatProviderId } from "modeldispatcher-browser-agent";
+import { EXTERNAL_CHAT_PROVIDERS, type ExternalChatProviderId } from "modeldispatcher-browser-agent";
 import { PasteExternalReply } from "modeldispatcher-react-ui";
 import { useState } from "react";
 import { chatOpening, copyText } from "../../adapters/externalChat";
@@ -8,7 +8,8 @@ import { Alert } from "./Alert";
 import { Page } from "./Page";
 
 export interface ChatScreenProps {
-  readonly favorite: ExternalChatProviderId;
+  /** `null`: chosen here, each time. */
+  readonly favorite: ExternalChatProviderId | null;
   readonly question: string;
   readonly fileNames: readonly string[];
   /** Throws an `ExtractionError` when the pasted reply can't be used; returns a line to show, if any. */
@@ -17,7 +18,29 @@ export interface ChatScreenProps {
   readonly onBack: () => void;
 }
 
-export function ChatScreen({ favorite, question, fileNames, onReply, onChangeChat, onBack }: ChatScreenProps) {
+export function ChatScreen(props: ChatScreenProps) {
+  const [picked, setPicked] = useState<ExternalChatProviderId | null>(null);
+  const chat = props.favorite ?? picked;
+  if (chat) return <Chat {...props} favorite={chat} />;
+  return (
+    <Page title={t.chat.title} onBack={props.onBack}>
+      <div className="px-4 py-4">
+        <section className="card py-4">
+          <h2 className="mb-3 text-base font-bold">{t.freeChat.choose}</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {(Object.keys(EXTERNAL_CHAT_PROVIDERS) as ExternalChatProviderId[]).map((id) => (
+              <button key={id} type="button" className="btn-outline" onClick={() => setPicked(id)}>
+                {EXTERNAL_CHAT_PROVIDERS[id].name}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    </Page>
+  );
+}
+
+function Chat({ favorite, question, fileNames, onReply, onChangeChat, onBack }: ChatScreenProps & { readonly favorite: ExternalChatProviderId }) {
   const [wasCopied, setWasCopied] = useState<boolean | null>(null);
   const [problem, setProblem] = useState<ErrorText | null>(null);
   const hasFiles = fileNames.length > 0;
