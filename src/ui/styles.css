@@ -327,6 +327,9 @@
 .has-key .md-key-form ~ .md-disclosure {
   order: 3;
 }
+.has-key > .free-chat {
+  order: 4;
+}
 
 /* What the guide points at; the rest of the screen is dimmed. */
 .guide-ring {

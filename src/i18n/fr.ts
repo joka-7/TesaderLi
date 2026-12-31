@@ -58,6 +58,8 @@ export const fr = typeset<Texts>({
   },
 
   freeChat: {
+    titleKeyed: "Un chat gratuit, même avec une clé",
+    howKeyed: "Sur l’écran d’accueil, appuyez sur « Demander à une IA externe », puis collez-y la réponse.",
     title: "Pas de clé, ou trop compliqué ? On peut s’en passer",
     how: "Copiez le message dans un chat gratuit, puis collez la réponse ici.",
     choose: "Quel chat utiliser ?",
@@ -146,6 +148,11 @@ export const fr = typeset<Texts>({
   },
 
   home: {
+    withKey: (names: string) => `✓ Clé IA configurée (${names})`,
+    noKey: "Pas de clé IA",
+    noKeyChat: (chat: string) => `Pas de clé IA, le tri passe par ${chat}`,
+    toSettings: "Ajouter une clé",
+    askOutside: "Demander à une IA externe ↗",
     question: "Que faut-il organiser ?",
     placeholder: "Collez un message, ou écrivez des tâches et une liste de courses avec vos mots",
     image: "Image",
@@ -168,8 +175,6 @@ export const fr = typeset<Texts>({
     showAll: "Tout afficher",
     shoppingList: (count) => `Liste de courses (${count})`,
     addByHand: "+ Ajouter à la main",
-    now: "Urgent et à venir",
-    schedule: "Tout le programme",
     nothingAhead: "Rien de prévu ici.",
     whole: "Voir toute la suite",
   },

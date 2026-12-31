@@ -23,14 +23,18 @@ export interface AiSettingsProps {
   readonly locale: Language;
 }
 
-/** For whoever has no key, and first: the free chats. */
-function FreeChat({ favorite, onFavoriteChange }: Pick<AiSettingsProps, "favorite" | "onFavoriteChange">) {
+/** First without a key, last with one. */
+function FreeChat({
+  favorite,
+  onFavoriteChange,
+  hasKey = false,
+}: Pick<AiSettingsProps, "favorite" | "onFavoriteChange"> & { readonly hasKey?: boolean }) {
   return (
     <section aria-labelledby="free-chat" className="free-chat">
       <h4 id="free-chat" className="text-lg leading-snug font-bold text-free">
-        {t.freeChat.title}
+        {hasKey ? t.freeChat.titleKeyed : t.freeChat.title}
       </h4>
-      <p className="mt-1">{t.freeChat.how}</p>
+      <p className="mt-1">{hasKey ? t.freeChat.howKeyed : t.freeChat.how}</p>
       <p className="mt-2 mb-1.5 font-bold">{t.freeChat.choose}</p>
       <div role="group" aria-label={t.freeChat.choose} className="grid grid-cols-2 gap-2">
         {CHATS.map((id) => (
@@ -39,9 +43,11 @@ function FreeChat({ favorite, onFavoriteChange }: Pick<AiSettingsProps, "favorit
           </button>
         ))}
       </div>
-      <p role="status" className="mt-2.5 font-medium">
-        {t.freeChat.next(favorite && EXTERNAL_CHAT_PROVIDERS[favorite].name)}
-      </p>
+      {!hasKey && (
+        <p role="status" className="mt-2.5 font-medium">
+          {t.freeChat.next(favorite && EXTERNAL_CHAT_PROVIDERS[favorite].name)}
+        </p>
+      )}
     </section>
   );
 }
@@ -99,6 +105,7 @@ export function AiSettings({ config, favorite, onConfigChange, onFavoriteChange,
         onExternalChatFavoriteChange={onFavoriteChange}
         locale={locale}
       />
+      {hasKey && <FreeChat hasKey favorite={favorite} onFavoriteChange={onFavoriteChange} />}
     </div>
   );
 }

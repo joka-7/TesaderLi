@@ -45,6 +45,8 @@ export const en: Texts = {
   },
 
   freeChat: {
+    titleKeyed: "A free chat, with a key too",
+    howKeyed: "On the home screen tap “Ask an external AI”, and paste the answer there.",
     title: "No key, or is it too complicated? You can do without",
     how: "Copy the message to a free chat, and paste the answer back here.",
     choose: "Which chat to use?",
@@ -135,6 +137,11 @@ export const en: Texts = {
   },
 
   home: {
+    withKey: (names: string) => `✓ AI key set (${names})`,
+    noKey: "No AI key",
+    noKeyChat: (chat: string) => `No AI key, sorting goes through ${chat}`,
+    toSettings: "Add a key",
+    askOutside: "Ask an external AI ↗",
     question: "What should I sort out?",
     placeholder: "Paste a message, or write tasks and a shopping list in your own words",
     image: "Image",
@@ -156,8 +163,6 @@ export const en: Texts = {
     showAll: "Show all",
     shoppingList: (count) => `Shopping list (${count})`,
     addByHand: "+ Add by hand",
-    now: "Urgent and next",
-    schedule: "Full schedule",
     nothingAhead: "Nothing coming up here.",
     whole: "Everything ahead",
   },

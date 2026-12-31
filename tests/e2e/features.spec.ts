@@ -71,3 +71,15 @@ test("sets a reminder by any number and unit, and keeps it", async ({ page }) =>
   await expect(timed.getByRole("spinbutton", { name: "כמה" })).toHaveValue("45");
   await expect(timed.getByRole("combobox", { name: "יחידת זמן" })).toHaveValue("minutes");
 });
+
+test("says there is no key, and asks an outside AI with one or without", async ({ page }) => {
+  await arrive(page);
+  await expect(page.getByRole("status")).toContainText("אין מפתח AI");
+  await page.getByRole("textbox").fill("מחר בשמונה אסיפת הורים");
+  await page.getByRole("button", { name: /לשאול AI חיצוני/ }).click();
+  await expect(page.getByRole("button", { name: /ChatGPT/ }).first()).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "חזרה" }).click();
+  await page.getByRole("button", { name: "הוספת מפתח" }).click();
+  await expect(page.getByRole("button", { name: /^AI ומפתחות/ })).toBeInViewport();
+});

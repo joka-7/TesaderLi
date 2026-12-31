@@ -57,6 +57,8 @@ export const he = {
   },
 
   freeChat: {
+    titleKeyed: "צ'אט חינמי, גם כשיש מפתח",
+    howKeyed: 'במסך הבית לוחצים על "לשאול AI חיצוני", ומדביקים שם את התשובה.',
     title: "אין לך מפתח, או שזה מסובך? אפשר גם בלי",
     how: "מעתיקים את ההודעה לצ'אט חינמי, ומדביקים כאן את התשובה.",
     choose: "באיזה צ'אט להשתמש?",
@@ -154,6 +156,11 @@ export const he = {
   },
 
   home: {
+    withKey: (names: string) => `✓ יש מפתח AI (${names})`,
+    noKey: "אין מפתח AI",
+    noKeyChat: (chat: string) => `אין מפתח AI, הסידור עובר דרך ${chat}`,
+    toSettings: "הוספת מפתח",
+    askOutside: "לשאול AI חיצוני ↗",
     question: "מה לסדר לך?",
     placeholder: "מדביקים הודעה, או כותבים משימות ורשימת קניות במילים שלך",
     image: "תמונה",
@@ -175,8 +182,6 @@ export const he = {
     showAll: "להציג הכול",
     shoppingList: (count: number) => `רשימת קניות (${count})`,
     addByHand: "+ הוספה ידנית",
-    now: "דחוף וקרוב",
-    schedule: "כל הלו״ז",
     nothingAhead: "אין כאן כלום בקרוב.",
     whole: "כל מה שבהמשך",
   },

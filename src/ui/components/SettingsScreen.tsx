@@ -83,8 +83,11 @@ export function SettingsScreen({
   onDone,
 }: SettingsScreenProps) {
   const [isExplaining, setIsExplaining] = useState(false);
-  // The settings open at their top, wherever the screen before was scrolled to.
-  useLayoutEffect(() => window.scrollTo(0, 0), []);
+  // The settings open at their top, or at the AI for whoever came to set it up.
+  useLayoutEffect(() => {
+    if (isForAi) document.getElementById("ai-settings")?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [isForAi]);
   return (
     <Page
       title={t.settings}
@@ -146,7 +149,7 @@ export function SettingsScreen({
           </div>
         </Group>
         <Group title={t.preferences.groups.ai}>
-          <div className="settings-card">
+          <div id="ai-settings" className="settings-card">
             <div className="card py-0">
               <SettingsRow title={t.preferences.ai} summary={aiSummary(config, favorite)} isOpenAtFirst={isForAi || (!isConfigReady(config) && favorite === null)}>
                 <AiSettings
