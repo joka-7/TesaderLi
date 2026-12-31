@@ -60,3 +60,14 @@ test("makes the text larger and explains the settings when asked", async ({ page
   await page.getByRole("button", { name: "גדול" }).click();
   await expect(page.locator("html")).toHaveCSS("font-size", "18px");
 });
+
+test("sets a reminder by any number and unit, and keeps it", async ({ page }) => {
+  await arrive(page);
+  await page.getByRole("button", { name: "הגדרות" }).click();
+  const timed = page.getByRole("region", { name: "תזכורות" }).getByRole("listitem").last();
+  await timed.getByRole("spinbutton", { name: "כמה" }).fill("45");
+  await timed.getByRole("combobox", { name: "יחידת זמן" }).selectOption("minutes");
+  await page.reload(); // the settings stay open
+  await expect(timed.getByRole("spinbutton", { name: "כמה" })).toHaveValue("45");
+  await expect(timed.getByRole("combobox", { name: "יחידת זמן" })).toHaveValue("minutes");
+});

@@ -1,10 +1,10 @@
-import type { ReminderUnit } from "../domain/models";
+import type { SpokenUnit } from "../domain/models";
 import type { Texts } from "./he";
 import { INSTALLED_NAME, isolated } from "./isolated";
 
 const WEEKDAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"] as const;
 const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."] as const;
-const UNITS: Readonly<Record<ReminderUnit, string>> = { minutes: "minute", hours: "heure", days: "jour" };
+const UNITS: Readonly<Record<SpokenUnit, string>> = { minutes: "minute", hours: "heure", days: "jour", weeks: "semaine" };
 
 const short = (day: number, month: number): string => `${day === 1 ? "1er" : day} ${MONTHS[month - 1] ?? ""}`;
 /** "1 tâche", "2 tâches" */
@@ -57,7 +57,31 @@ export const fr = typeset<Texts>({
     hours: (from, to) => `${from} à ${to}`,
   },
 
+  freeChat: {
+    title: "Pas de clé, ou trop compliqué ? On peut s’en passer",
+    how: "Copiez le message dans un chat gratuit, puis collez la réponse ici.",
+    choose: "Quel chat utiliser ?",
+    eachTime: "Choisir chaque fois",
+    next: (name: string | null) => (name ? `${name} est choisi. Triez un message et le chat s’ouvre.` : "Choisissez un chat, puis triez un message."),
+    withKey: "Vous avez une clé ? Le tri se fait ici",
+    explain: "Qu’est-ce qu’une clé, et combien ça coûte ?",
+    answers: [
+      ["Qu’est-ce qu’une clé ?", "Un code personnel donné par le site d’un service d’IA, comme Google. Avec elle, l’application interroge l’IA pour vous."],
+      ["Combien ça coûte ?", "Google Gemini et Groq ont une clé gratuite, avec un nombre limité de questions."],
+      ["Et un modèle ?", "La version de l’IA qui vous répond. Une est déjà choisie, inutile de la changer."],
+    ] as readonly (readonly [string, string])[],
+    more: "D’autres mots de l’IA, sur un autre site ↗",
+    keyNote: "La clé reste sur ce téléphone, et n’est envoyée qu’à son propre service.",
+    addAnother: "Ajouter une clé",
+  },
   reminders: {
+    atStart: "Au début",
+    beforeStart: "Avant le début",
+    beforeDay: "Avant le jour",
+    howMany: "Combien",
+    whichUnit: "Unité de temps",
+    unitNames: { minutes: "minutes", hours: "heures", days: "jours", weeks: "semaines" },
+    invalid: (max: number) => `Saisissez un nombre de 1 à ${max}.`,
     before: (amount, unit) => `${count(amount, UNITS[unit])} avant`,
     sameDay: "le jour même",
     at: (day, time) => `${day} à ${time}`,
@@ -301,14 +325,13 @@ export const fr = typeset<Texts>({
     reminders: "Rappels",
     remindersNote:
       "Un changement ici vaut pour les nouveaux messages. Pour un événement déjà là, modifiez-le sur sa fiche.",
-    exam: "Contrôle",
-    timed: "Tout autre événement avec une heure",
+    exam: "Événement d’une journée",
+    examHint: "Par exemple un contrôle, une sortie ou des vacances. Vaut aussi pour un contrôle avec une heure.",
+    timed: "Événement avec une heure",
     ai: "IA et clés",
     aiKeys: (names) => `${names}, la clé reste sur ce téléphone`,
     aiChat: (name) => `Sans clé, avec ${name}`,
     aiMissing: "Pas encore configurée",
-    aiNote:
-      "La clé reste sur ce téléphone et n'est envoyée qu'à son service. S'il y a une clé, l'application l'utilise. Sinon, elle passe par votre chat favori.",
     theme: "Apparence",
     themes: { system: "Comme le téléphone", light: "Clair", dark: "Sombre" },
     apps: "Envoi vers d'autres applications",

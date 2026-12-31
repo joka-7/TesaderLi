@@ -36,7 +36,7 @@ describe("editEvent", () => {
     ["keeps an emptied list", timed(), edit({ startTime: "18:00" }), []],
     ["keeps day reminders when an hour is added", event({ reminders: [day(2, "08:00")] }), edit(), [day(2, "08:00")]],
     ["starts from the defaults when an hour is added", event(), edit(), defaults.timed],
-    ["drops hours before when the hour goes", timed({ reminders: [before(3, "hours")] }), edit({ isAllDay: true }), []],
+    ["swaps hours before for the all-day ones when the hour goes", timed({ reminders: [before(3, "hours")] }), edit({ isAllDay: true }), defaults.exam],
     [
       "starts an exam that loses its hour from the exam defaults",
       timed({ category: "exam", reminders: [before(3, "hours")] }),

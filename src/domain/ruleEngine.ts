@@ -5,6 +5,7 @@ import type { CalendarEventItem, ExtractedBundle, Reminder } from "./models";
 
 /** The reminders a new event starts with. The user can change these in the settings. */
 export interface ReminderDefaults {
+  /** All-day events, and exams also when they have an hour. Stored under its first name. */
   readonly exam: readonly Reminder[];
   /** Any other event that has an hour. */
   readonly timed: readonly Reminder[];
@@ -26,13 +27,12 @@ export const DEFAULT_RULES: Rules = {
   },
 };
 
-/** What an event of this sort starts with; an all-day one that isn't an exam starts with nothing. */
+/** What an event of this sort starts with. */
 export function defaultReminders(
   { category, isAllDay }: Pick<CalendarEventItem, "category" | "isAllDay">,
   { exam, timed }: ReminderDefaults,
 ): readonly Reminder[] {
-  if (category === "exam") return exam;
-  return isAllDay ? [] : timed;
+  return isAllDay || category === "exam" ? exam : timed;
 }
 
 /** The event's title without the exam prefix, for use inside a sentence. */

@@ -16,6 +16,8 @@
   --alert: #fee2e2;
   --alert-ink: #93000e;
   --note-line: #efd893;
+  --free: #166534;
+  --free-bg: #f0fdf4;
   --tag-0: #dcfce7;
   --tag-0-ink: #14532d;
   --tag-1: #ede9fe;
@@ -43,6 +45,8 @@
     --alert: #7f1d1d;
     --alert-ink: #fca5a5;
     --note-line: #78350f;
+    --free: #4ade80;
+    --free-bg: #0f2a1f;
     --tag-0: #14532d;
     --tag-0-ink: #dcfce7;
     --tag-1: #4c1d95;
@@ -70,6 +74,8 @@
   --alert: #7f1d1d;
   --alert-ink: #fca5a5;
   --note-line: #78350f;
+  --free: #4ade80;
+  --free-bg: #0f2a1f;
   --tag-0: #14532d;
   --tag-0-ink: #dcfce7;
   --tag-1: #4c1d95;
@@ -98,6 +104,7 @@
   --color-accent: var(--accent);
   --color-note: var(--note);
   --color-note-line: var(--note-line);
+  --color-free: var(--free);
   --color-alert: var(--alert);
   --color-alert-ink: var(--alert-ink);
   /* The filled button stays dark enough for white text in both themes. */
@@ -249,6 +256,76 @@
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
+}
+
+/* The AI settings. The free chats are green, which nothing else here is. */
+.free-chat {
+  margin-bottom: 1.1rem;
+  padding: 0.85rem 0.8rem;
+  border: 2px solid var(--free);
+  border-radius: 1rem;
+  background: var(--free-bg);
+}
+.free-chat button {
+  min-height: 44px;
+  border: 1.5px solid var(--free);
+  border-radius: 10px;
+  background: var(--card);
+  font-weight: 700;
+}
+.free-chat button[aria-pressed="true"] {
+  background: var(--free);
+  color: var(--card);
+}
+.free-chat button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.key-explained {
+  margin-bottom: 0.75rem;
+}
+.key-note {
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: var(--note);
+  font-size: 0.9rem;
+}
+/* The form's own intro, favorite chat and link to the words are said above, in this app's way. */
+.ai-keys:not(.has-key) .md-picker > .md-lead:first-child,
+.ai-keys .md-picker > .md-disclosure:has(+ .md-glossary-link),
+.ai-keys .md-glossary-link {
+  display: none;
+}
+/* With a key: the saved ones first, and adding another folded under a row. */
+.has-key {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.has-key > * {
+  margin: 0;
+}
+.has-key > .md-picker {
+  display: contents;
+}
+.has-key .md-picker > .md-heading:first-child,
+.has-key:not(.is-adding) .md-key-form {
+  display: none;
+}
+.has-key > .add-key {
+  order: 1;
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  font-weight: 700;
+}
+.has-key > .key-note,
+.has-key > .key-explained,
+.has-key .md-key-form {
+  order: 2;
+}
+.has-key .md-key-form ~ .md-disclosure {
+  order: 3;
 }
 
 /* What the guide points at; the rest of the screen is dimmed. */

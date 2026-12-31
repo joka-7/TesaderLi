@@ -6,7 +6,6 @@ import {
   type AgentConfig,
   type ExternalChatProviderId,
 } from "modeldispatcher-browser-agent";
-import { ModelPicker } from "modeldispatcher-react-ui";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { TEXT_SIZES, THEMES, type AppData, type Settings } from "../../domain/appData";
 import type { Child } from "../../domain/models";
@@ -14,6 +13,7 @@ import type { ReminderDefaults } from "../../domain/ruleEngine";
 import { DEFAULT_LANGUAGE, t } from "../../i18n";
 import type { CalendarAccount } from "../useCalendarAccount";
 import type { CloudSync } from "../useCloudSync";
+import { AiSettings } from "./AiSettings";
 import { AboutLinks, HelpSettings, MyApps } from "./AppLinks";
 import { BackupSettings } from "./BackupSettings";
 import { CalendarSettings } from "./CalendarSettings";
@@ -149,12 +149,11 @@ export function SettingsScreen({
           <div className="settings-card">
             <div className="card py-0">
               <SettingsRow title={t.preferences.ai} summary={aiSummary(config, favorite)} isOpenAtFirst={isForAi || (!isConfigReady(config) && favorite === null)}>
-                <p className="settings-explain mb-4 rounded-[9px] bg-note px-2.5 py-2 text-sm">{t.preferences.aiNote}</p>
-                <ModelPicker
+                <AiSettings
                   config={config}
+                  favorite={favorite}
                   onConfigChange={onConfigChange}
-                  externalChatFavorite={favorite}
-                  onExternalChatFavoriteChange={onFavoriteChange}
+                  onFavoriteChange={onFavoriteChange}
                   locale={data.settings.language ?? DEFAULT_LANGUAGE}
                 />
               </SettingsRow>

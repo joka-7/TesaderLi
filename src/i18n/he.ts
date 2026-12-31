@@ -1,15 +1,16 @@
 /** Hebrew: the first language, whose shape the others follow. */
 
-import type { Department, ReminderUnit, TaskCategory } from "../domain/models";
+import type { Department, SpokenUnit, TaskCategory } from "../domain/models";
 import { isolated } from "./isolated";
 
 const WEEKDAYS = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"] as const;
 
 /** One, two and many, the way Hebrew counts them. */
-const UNITS: Readonly<Record<ReminderUnit, readonly [one: string, two: string, many: string]>> = {
+const UNITS: Readonly<Record<SpokenUnit, readonly [one: string, two: string, many: string]>> = {
   minutes: ["דקה", "שתי דקות", "דקות"],
   hours: ["שעה", "שעתיים", "שעות"],
   days: ["יום", "יומיים", "ימים"],
+  weeks: ["שבוע", "שבועיים", "שבועות"],
 };
 
 /** "לאימון", or "ל-Zoom" before a title that doesn't open with a Hebrew letter. */
@@ -55,8 +56,32 @@ export const he = {
     hours: (from: string, to: string) => `${from} עד ${to}`,
   },
 
+  freeChat: {
+    title: "אין לך מפתח, או שזה מסובך? אפשר גם בלי",
+    how: "מעתיקים את ההודעה לצ'אט חינמי, ומדביקים כאן את התשובה.",
+    choose: "באיזה צ'אט להשתמש?",
+    eachTime: "לבחור כל פעם",
+    next: (name: string | null) => (name ? `נבחר ${name}. לוחצים "תסדר לי" והצ'אט ייפתח.` : "בוחרים צ'אט, ואז לוחצים \"תסדר לי\"."),
+    withKey: "יש לך מפתח? הסידור יקרה כאן",
+    explain: "מה זה מפתח, וכמה זה עולה?",
+    answers: [
+      ["מה זה מפתח?", "קוד אישי שמקבלים מהאתר של שירות AI, כמו Google. איתו האפליקציה שואלת את ה-AI בשמך."],
+      ["כמה זה עולה?", "ל-Google Gemini ול-Groq יש מפתח חינמי, עם מגבלה על מספר השאלות."],
+      ["ומה זה מודל?", "הגרסה של ה-AI שעונה לך. כבר נבחרה אחת, ולא חייבים לשנות."],
+    ] as readonly (readonly [string, string])[],
+    more: "עוד מילים מעולם ה-AI, באתר אחר ↗",
+    keyNote: "המפתח נשמר רק בטלפון הזה ונשלח רק לשירות שלו.",
+    addAnother: "הוספת מפתח",
+  },
   reminders: {
-    before(amount: number, unit: ReminderUnit): string {
+    atStart: "בתחילת האירוע",
+    beforeStart: "לפני ההתחלה",
+    beforeDay: "לפני האירוע",
+    howMany: "כמה",
+    whichUnit: "יחידת זמן",
+    unitNames: { minutes: "דקות", hours: "שעות", days: "ימים", weeks: "שבועות" },
+    invalid: (max: number) => `צריך לרשום מספר מ-1 עד ${max}.`,
+    before(amount: number, unit: SpokenUnit): string {
       const [one, two, many] = UNITS[unit];
       if (amount === 1) return `${one} לפני`;
       return amount === 2 ? `${two} לפני` : `${amount} ${many} לפני`;
@@ -300,14 +325,13 @@ export const he = {
     translateItemsHint: "מההודעה הבאה, ה-AI יכתוב אותם בעברית גם כשההודעה בשפה אחרת. המקום ושמות אנשי הקשר נשארים כמו בהודעה.",
     reminders: "תזכורות",
     remindersNote: "שינוי כאן חל על הודעות חדשות. באירוע שכבר נמצא משנים על הכרטיס שלו.",
-    exam: "מבחן",
-    timed: "כל אירוע אחר עם שעה",
+    exam: "אירוע של יום שלם",
+    examHint: "למשל מבחן, טיול או חופשה. חל גם על מבחן עם שעה.",
+    timed: "אירוע עם שעה",
     ai: "AI ומפתחות",
     aiKeys: (names: string) => `${names}, המפתח שמור רק בטלפון`,
     aiChat: (name: string) => `בלי מפתח, דרך ${name}`,
     aiMissing: "עוד לא הוגדר",
-    aiNote:
-      "המפתח נשמר רק בטלפון הזה ונשלח רק לשירות שלו. כשיש מפתח משתמשים בו, ובלי מפתח בצ'אט המועדף.",
     theme: "מראה",
     themes: { system: "לפי הטלפון", light: "בהיר", dark: "כהה" },
     apps: "שליחה לאפליקציות אחרות",

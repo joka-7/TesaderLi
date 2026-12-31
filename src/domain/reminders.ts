@@ -33,7 +33,7 @@ export function readReminder(value: unknown): Reminder | undefined {
     return { kind, daysBefore, time };
   }
   const knownUnit = REMINDER_UNITS.find((u) => u === unit);
-  if (kind === "before" && knownUnit && isWithin(amount, 1, (MAX_DAYS * 24 * 60) / UNIT_MINUTES[knownUnit])) {
+  if (kind === "before" && knownUnit && isWithin(amount, 0, (MAX_DAYS * 24 * 60) / UNIT_MINUTES[knownUnit])) {
     return { kind, amount, unit: knownUnit };
   }
   return undefined;
