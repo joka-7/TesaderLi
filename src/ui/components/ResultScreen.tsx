@@ -18,6 +18,7 @@ import type { CalendarFilePort, CalendarLinkPort } from "../../ports/calendarExp
 import { t } from "../../i18n";
 import { handOver, opensFiles } from "../handOver";
 import type { CalendarAccount } from "../useCalendarAccount";
+import { withChildName } from "../../domain/childName";
 import { useCalendarAdds, type UpdateBundle } from "../useCalendarAdds";
 import { AccountActions } from "./AccountActions";
 import { ChangeNotice } from "./ChangeNotice";
@@ -98,7 +99,8 @@ export function ResultScreen({
   });
   const [editedId, setEditedId] = useState<string | null>(null);
   const [shareOutcome, setShareOutcome] = useState<ShareOutcome>("shared");
-  const adds = useCalendarAdds(bundle, calendarAccount, onUpdate);
+  const asEntry = (event: CalendarEventItem): CalendarEventItem => withChildName(event, family);
+  const adds = useCalendarAdds(bundle, calendarAccount, onUpdate, asEntry);
 
   useEffect(() => {
     if (itemId) document.getElementById(`item-${itemId}`)?.scrollIntoView({ block: "center" });
@@ -135,7 +137,7 @@ export function ResultScreen({
 
   function addByFile(chosen: readonly CalendarEventItem[], name: string): void {
     const { extension, mimeType } = calendarFile;
-    handOver(`${name}.${extension}`, mimeType, calendarFile.fileFor(chosen, bundle.id, new Date()));
+    handOver(`${name}.${extension}`, mimeType, calendarFile.fileFor(chosen.map(asEntry), bundle.id, new Date()));
   }
 
   function calendarActions(event: CalendarEventItem, namesReminders = false, hasOwnFile = false) {
@@ -144,7 +146,7 @@ export function ResultScreen({
     ) : (
       <AddActions
         event={event}
-        googleLink={calendarLink.linkFor(event)}
+        googleLink={calendarLink.linkFor(asEntry(event))}
         namesReminders={namesReminders}
         onFile={hasOwnFile ? undefined : () => addByFile([event], event.title)}
       />

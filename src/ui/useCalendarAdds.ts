@@ -28,6 +28,8 @@ export function useCalendarAdds(
   bundle: SavedBundle,
   account: CalendarAccount | null,
   onUpdate: UpdateBundle,
+  /** The event as the calendar should get it. */
+  asEntry: (event: CalendarEventItem) => CalendarEventItem,
 ): CalendarAdds | null {
   const connection = account?.connection ?? null;
   // The choice of last time, fixed while this message is open: picking a
@@ -59,8 +61,9 @@ export function useCalendarAdds(
     for (const event of events) {
       const calendarId = calendarOf(event);
       try {
-        await account.port.add(calendarId, bundle.id, event);
-        onUpdate((now) => markAdded(now, event, calendarId));
+        const entry = asEntry(event);
+        await account.port.add(calendarId, bundle.id, entry);
+        onUpdate((now) => markAdded(now, entry, calendarId));
       } catch (error) {
         console.error(error);
         setProblem({ ...errorText(error), eventId: event.id });
@@ -73,7 +76,7 @@ export function useCalendarAdds(
   return {
     calendars,
     calendarOf,
-    stateOf: (event) => addStateOf(bundle, event, calendarOf(event)),
+    stateOf: (event) => addStateOf(bundle, asEntry(event), calendarOf(event)),
     holding: (event) =>
       (bundle.added ?? []).flatMap((a) =>
         a.eventId === event.id ? calendars.filter((c) => c.id === a.calendarId).map((c) => c.name) : [],

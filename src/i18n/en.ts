@@ -143,7 +143,7 @@ export const en: Texts = {
     toSettings: "Add a key",
     askOutside: "Ask an external AI ↗",
     question: "What should I sort out?",
-    placeholder: "Paste a message, or write tasks and a shopping list in your own words",
+    placeholder: "Paste a message, or write tasks and a shopping list in your own words. You can add what it is and who it is for",
     image: "Image",
     camera: "Camera",
     files: "Attached files",

@@ -154,7 +154,7 @@ export const fr = typeset<Texts>({
     toSettings: "Ajouter une clé",
     askOutside: "Demander à une IA externe ↗",
     question: "Que faut-il organiser ?",
-    placeholder: "Collez un message, ou écrivez des tâches et une liste de courses avec vos mots",
+    placeholder: "Collez un message, ou écrivez des tâches et une liste de courses avec vos mots. Vous pouvez préciser ce que c’est et pour qui",
     image: "Image",
     camera: "Photo",
     files: "Fichiers joints",
