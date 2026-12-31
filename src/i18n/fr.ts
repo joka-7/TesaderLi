@@ -299,7 +299,6 @@ export const fr = typeset<Texts>({
     translateItemsHint:
       "Dès le prochain message, l'IA les écrit en français, même si le message est dans une autre langue. Le lieu et les noms des contacts restent comme dans le message.",
     reminders: "Rappels",
-    remindersSummary: "Contrôles et événements avec une heure",
     remindersNote:
       "Un changement ici vaut pour les nouveaux messages. Pour un événement déjà là, modifiez-le sur sa fiche.",
     exam: "Contrôle",
@@ -313,7 +312,6 @@ export const fr = typeset<Texts>({
     theme: "Apparence",
     themes: { system: "Comme le téléphone", light: "Clair", dark: "Sombre" },
     apps: "Envoi vers d'autres applications",
-    appsOff: "Désactivé",
     appsNote:
       "Un bouton n'apparaît que là où il est utile. Seul un appui transmet les détails, et vous confirmez dans l'autre application avant tout enregistrement.",
     appNames: { kandone: "KanDOne", azkavanu: "Az Kavanu", stepbylearn: "StepByLearn", appmytrip: "AppMyTrip" },

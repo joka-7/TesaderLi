@@ -283,7 +283,6 @@ export const en: Texts = {
     translateItemsHint:
       "From the next message on, the AI writes them in English even when the message is in another language. The place and the names of contacts stay as the message has them.",
     reminders: "Reminders",
-    remindersSummary: "Exams and every event with a time",
     remindersNote: "A change here applies to new messages. For an event you already have, change it on its card.",
     exam: "Exam",
     timed: "Any other event with a time",
@@ -296,7 +295,6 @@ export const en: Texts = {
     theme: "Appearance",
     themes: { system: "Same as phone", light: "Light", dark: "Dark" },
     apps: "Sending to other apps",
-    appsOff: "Off",
     appsNote:
       "A button shows up only where it fits. Only a tap on it passes the details on, and you confirm in the other app before anything is saved.",
     appNames: { kandone: "KanDOne", azkavanu: "Az Kavanu", stepbylearn: "StepByLearn", appmytrip: "AppMyTrip" },

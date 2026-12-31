@@ -299,7 +299,6 @@ export const he = {
     translateItems: "לתרגם גם אירועים ומשימות",
     translateItemsHint: "מההודעה הבאה, ה-AI יכתוב אותם בעברית גם כשההודעה בשפה אחרת. המקום ושמות אנשי הקשר נשארים כמו בהודעה.",
     reminders: "תזכורות",
-    remindersSummary: "מבחן וכל אירוע עם שעה",
     remindersNote: "שינוי כאן חל על הודעות חדשות. באירוע שכבר נמצא משנים על הכרטיס שלו.",
     exam: "מבחן",
     timed: "כל אירוע אחר עם שעה",
@@ -312,7 +311,6 @@ export const he = {
     theme: "מראה",
     themes: { system: "לפי הטלפון", light: "בהיר", dark: "כהה" },
     apps: "שליחה לאפליקציות אחרות",
-    appsOff: "כבוי",
     appsNote:
       "כפתור מופיע רק איפה שהוא מתאים. רק לחיצה עליו מעבירה את הפרטים, ובאפליקציה השנייה מאשרים לפני שמשהו נשמר.",
     appNames: { kandone: "KanDOne", azkavanu: "אז קבענו", stepbylearn: "StepByLearn", appmytrip: "AppMyTrip" },

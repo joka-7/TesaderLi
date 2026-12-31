@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { t } from "../../i18n";
+import { Icon } from "./Icon";
 
 export interface SettingsRowProps {
   readonly title: string;
@@ -23,7 +23,9 @@ export function SettingsRow({ title, summary, isOpenAtFirst = false, children }:
           <span className="block text-base font-bold">{title}</span>
           <span className="block text-sm text-muted">{summary}</span>
         </span>
-        <span className="shrink-0 font-bold text-accent">{isOpen ? t.close : t.change}</span>
+        <span className={`shrink-0 text-muted transition-transform ${isOpen ? "rotate-90" : "-rotate-90"}`}>
+          <Icon name="forward" size={18} />
+        </span>
       </button>
       {isOpen && <div className="pb-3">{children}</div>}
     </div>

@@ -134,14 +134,15 @@ export function SettingsScreen({
         <Group title={t.preferences.groups.family}>
           <div className="settings-card">
             <FamilySettings family={data.children} onChange={onFamilyChange} />
-            <div className="card py-0">
-              <SettingsRow title={t.preferences.reminders} summary={t.preferences.remindersSummary}>
-                <ReminderSettings
-                  defaults={reminderDefaults}
-                  onChange={(reminders) => onSettingsChange({ reminders })}
-                />
-              </SettingsRow>
-            </div>
+            <section aria-labelledby="reminders" className="card">
+              <h3 id="reminders" className="text-base font-bold">
+                {t.preferences.reminders}
+              </h3>
+              <ReminderSettings
+                defaults={reminderDefaults}
+                onChange={(reminders) => onSettingsChange({ reminders })}
+              />
+            </section>
           </div>
         </Group>
         <Group title={t.preferences.groups.ai}>
@@ -158,12 +159,10 @@ export function SettingsScreen({
                 />
               </SettingsRow>
             </div>
-            <div className="card py-0">
-              <LinkedAppSettings
-                hidden={data.settings.hiddenApps ?? []}
-                onChange={(hiddenApps) => onSettingsChange({ hiddenApps })}
-              />
-            </div>
+            <LinkedAppSettings
+              hidden={data.settings.hiddenApps ?? []}
+              onChange={(hiddenApps) => onSettingsChange({ hiddenApps })}
+            />
             {calendarAccount && <CalendarSettings account={calendarAccount} />}
           </div>
         </Group>
