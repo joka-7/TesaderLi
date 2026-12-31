@@ -26,7 +26,7 @@ describe("remindersLabel", () => {
     [[day(0, "09:00")], "תזכורת ביום עצמו ב-9:00"],
     [[day(1, "21:00"), day(7, "09:00"), day(2, "09:00")], "תזכורת שבוע לפני ב-9:00, יומיים לפני ב-9:00 ויום לפני ב-21:00"],
     [[], "בלי תזכורת"],
-    [[{ kind: "before", amount: 0, unit: "minutes" }], "תזכורת בתחילת האירוע"],
+    [[{ kind: "before" as const, amount: 0, unit: "minutes" as const }], "תזכורת בתחילת האירוע"],
   ])("all-day event: %j", (reminders, label) => expect(remindersLabel(event({ reminders }), NOW)).toBe(label));
 
   it.each([
