@@ -140,7 +140,7 @@ export function ResultScreen({
     handOver(`${name}.${extension}`, mimeType, calendarFile.fileFor(chosen.map(asEntry), bundle.id, new Date()));
   }
 
-  function calendarActions(event: CalendarEventItem, namesReminders = false, hasOwnFile = false) {
+  function calendarActions(event: CalendarEventItem, namesReminders = false) {
     return adds ? (
       <AccountActions event={event} adds={adds} />
     ) : (
@@ -148,7 +148,7 @@ export function ResultScreen({
         event={event}
         googleLink={calendarLink.linkFor(asEntry(event))}
         namesReminders={namesReminders}
-        onFile={hasOwnFile ? undefined : () => addByFile([event], event.title)}
+        onFile={() => addByFile([event], event.title)}
       />
     );
   }
@@ -347,11 +347,10 @@ export function ResultScreen({
                   eventMessage(bundle, event, family.find(({ id }) => id === event.childId)?.name),
                 )}
                 appButton={appButtonOf(event)}
-                onFile={adds ? undefined : () => addByFile([event], event.title)}
                 onEdit={() => setEditedId(event.id)}
                 onRemindersChange={(reminders) => changeEvent(event.id, (now) => ({ ...now, reminders }))}
               >
-                {calendarActions(event, false, true)}
+                {calendarActions(event)}
               </EventCard>
             ),
           )}
